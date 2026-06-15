@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAPP — Sistema de Auditoria e Prevenção de Perdas | Demo</title>
+  <meta name="description" content="SAPP — Sistema de Auditoria e Prevenção de Perdas. Demonstração de BI para gestão de perdas por vencimento em redes de farmácia. Dados fictícios.">
+  <meta name="author" content="Ryckelmy Fernandes">
+  <meta name="theme-color" content="#0f172a">
+
+  <!-- ===== Open Graph / LinkedIn / Twitter =====
+       IMPORTANTE: troque a URL abaixo pela URL real do seu deploy (Netlify/Vercel/GitHub Pages).
+       Redes sociais exigem URL ABSOLUTA e imagem PNG/JPG (≥1200x630). Hospede a og-image.png ao lado do index.html. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SAPP — Auditoria & Prevenção de Perdas">
+  <meta property="og:title" content="SAPP — Sistema de Auditoria e Prevenção de Perdas">
+  <meta property="og:description" content="BI para prevenção de perdas por vencimento em redes de farmácia. Dashboard, comparativo e plano de ação automático. Sistema real — demo com dados fictícios.">
+  <meta property="og:url" content="https://SEU-DEPLOY.netlify.app/">
+  <meta property="og:image" content="https://SEU-DEPLOY.netlify.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SAPP — Sistema de Auditoria e Prevenção de Perdas">
+  <meta name="twitter:description" content="BI para prevenção de perdas por vencimento em redes de farmácia. Demo com dados fictícios.">
+  <meta name="twitter:image" content="https://SEU-DEPLOY.netlify.app/og-image.png">
+
+  <!-- Favicon (SVG inline, self-contained) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230a1628'/><path d='M32 8l18 6v12c0 11-7.5 21-18 24-10.5-3-18-13-18-24V14z' fill='%233b82f6'/><path d='M24 32l6 6 12-12' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+
+  <!-- Dependências CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================== TEMA ============================== */
+    :root {
+      --bg: #0f172a;
+      --bg-grad: radial-gradient(1200px 600px at 80% -10%, rgba(59,130,246,.10), transparent 60%), #0f172a;
+      --card: #1e293b;
+      --card-2: #243349;
+      --sidebar: #0a1628;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --verde: #10b981;
+      --azul: #3b82f6;
+      --amarelo: #f59e0b;
+      --vermelho: #ef4444;
+      --roxo: #8b5cf6;
+      --laranja: #f97316;
+      --rosa: #ec4899;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --shadow-sm: 0 4px 14px rgba(0,0,0,.25);
+      --glass: rgba(255,255,255,.04);
+      --glass-border: rgba(255,255,255,.08);
+      --input-bg: #0f1d33;
+      --radius: 16px;
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-grad: radial-gradient(1200px 600px at 80% -10%, rgba(59,130,246,.10), transparent 60%), #f1f5f9;
+      --card: #ffffff;
+      --card-2: #f8fafc;
+      --sidebar: #0a1628;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --shadow: 0 10px 30px rgba(15,23,42,.08);
+      --shadow-sm: 0 4px 14px rgba(15,23,42,.06);
+      --glass: rgba(15,23,42,.02);
+      --glass-border: rgba(15,23,42,.06);
+      --input-bg: #f8fafc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-grad);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      transition: background .3s ease, color .3s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    a { color: inherit; }
+    button { font-family: inherit; cursor: pointer; }
+
+    /* ============================== LAYOUT ============================== */
+    .app-container { display: flex; min-height: 100vh; }
+
+    /* ----------------------------- SIDEBAR ----------------------------- */
+    .sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 60;
+      transition: transform .3s ease;
+    }
+    .sidebar-header {
+      padding: 22px 20px 18px;
+      background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 55%, #06b6d4 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .sidebar-header::after {
+      content: ""; position: absolute; inset: 0;
+      background: radial-gradient(400px 200px at 110% -20%, rgba(255,255,255,.25), transparent 60%);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+    .brand-logo {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: rgba(255,255,255,.16);
+      backdrop-filter: blur(6px);
+      display: grid; place-items: center;
+      font-size: 20px; color: #fff;
+      border: 1px solid rgba(255,255,255,.25);
+    }
+    .brand-text h1 { font-size: 20px; font-weight: 700; color: #fff; letter-spacing: .5px; }
+    .brand-text p { font-size: 11px; color: rgba(255,255,255,.85); font-weight: 500; }
+    .demo-badge {
+      position: relative; z-index: 1;
+      margin-top: 14px;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(0,0,0,.25);
+      border: 1px solid rgba(255,255,255,.3);
+      color: #fff;
+      font-size: 10.5px; font-weight: 600; letter-spacing: .4px;
+      padding: 5px 10px; border-radius: 20px;
+      text-transform: uppercase;
+    }
+    .demo-badge i { color: var(--amarelo); }
+
+    .nav { padding: 16px 12px; flex: 1; overflow-y: auto; }
+    .nav-label {
+      font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px;
+      color: var(--text-muted); padding: 0 12px 8px; font-weight: 600;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      width: 100%;
+      padding: 11px 14px; margin-bottom: 4px;
+      border: none; background: transparent;
+      color: var(--text-muted);
+      border-radius: 10px;
+      font-size: 14px; font-weight: 500; text-align: left;
+      transition: all .18s ease;
+    }
+    .nav-item i { width: 20px; text-align: center; font-size: 15px; }
+    .nav-item:hover { background: rgba(255,255,255,.05); color: var(--text); }
+    .nav-item.active {
+      background: linear-gradient(135deg, rgba(59,130,246,.25), rgba(59,130,246,.08));
+      color: #fff;
+      box-shadow: inset 3px 0 0 var(--azul);
+    }
+    .sidebar-footer {
+      padding: 16px; border-top: 1px solid var(--border);
+      font-size: 11.5px; color: var(--text-muted);
+    }
+    .sidebar-footer .author { color: var(--text); font-weight: 600; font-size: 12.5px; }
+    .sidebar-footer a.linkedin {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 8px; color: var(--azul); font-weight: 600;
+      text-decoration: none; font-size: 12px;
+    }
+    .sidebar-footer a.linkedin:hover { text-decoration: underline; }
+    .sidebar-footer .sys-info { margin-top: 10px; opacity: .8; line-height: 1.7; }
+
+    /* --------------------------- MAIN CONTENT --------------------------- */
+    .main-content { flex: 1; margin-left: 260px; min-width: 0; }
+
+    .top-bar {
+      position: sticky; top: 0; z-index: 40;
+      background: color-mix(in srgb, var(--bg) 85%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+    }
+    .top-bar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .hamburger {
+      display: none; background: var(--card); border: 1px solid var(--border);
+      color: var(--text); width: 40px; height: 40px; border-radius: 10px; font-size: 17px;
+    }
+    .page-title { font-size: 17px; font-weight: 700; margin-right: auto; display: flex; align-items: center; gap: 10px; }
+    .page-title i { color: var(--azul); }
+
+    .filters {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+      margin-top: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label {
+      font-size: 10.5px; text-transform: uppercase; letter-spacing: .5px;
+      color: var(--text-muted); font-weight: 600; padding-left: 2px;
+    }
+    select, input[type="text"], input[type="search"] {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px; border-radius: 10px;
+      font-size: 13px; font-family: inherit;
+      min-width: 150px; transition: border-color .15s, box-shadow .15s;
+    }
+    select:focus, input:focus { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px rgba(59,130,246,.18); }
+    .search-field { position: relative; }
+    .search-field i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 13px; }
+    .search-field input { padding-left: 32px; min-width: 220px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 9px 15px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--text); font-size: 13px; font-weight: 600;
+      transition: all .15s ease;
+    }
+    .btn:hover { border-color: var(--azul); transform: translateY(-1px); }
+    .btn-primary { background: var(--azul); border-color: var(--azul); color: #fff; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-ghost { background: transparent; }
+    .btn-icon { width: 40px; height: 40px; padding: 0; justify-content: center; }
+
+    .top-actions { display: flex; gap: 8px; align-items: flex-end; margin-left: auto; }
+
+    .content { padding: 24px; }
+    .tab-content { display: none; animation: fade .35s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    /* ------------------------------ CARDS ------------------------------ */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      backdrop-filter: blur(6px);
+    }
+    .kpi {
+      padding: 18px 18px 16px; position: relative; overflow: hidden;
+    }
+    .kpi::before {
+      content: ""; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+      background: var(--accent, var(--azul));
+    }
+    .kpi-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .kpi-label { font-size: 11.5px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+    .kpi-icon {
+      width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center;
+      font-size: 15px; color: var(--accent, var(--azul));
+      background: color-mix(in srgb, var(--accent, var(--azul)) 16%, transparent);
+    }
+    .kpi-value { font-size: 23px; font-weight: 700; line-height: 1.1; }
+    .kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 5px; }
+
+    .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .chart-card { padding: 18px; }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .chart-title { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+    .chart-title i { color: var(--azul); font-size: 14px; }
+    .chart-wrap { position: relative; height: 300px; }
+    .chart-wrap.tall { height: 360px; }
+
+    /* ----------------------------- INSIGHTS ---------------------------- */
+    .section-title { font-size: 15px; font-weight: 700; margin: 22px 0 12px; display: flex; align-items: center; gap: 9px; }
+    .section-title i { color: var(--amarelo); }
+    .insights-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .insight {
+      padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start;
+      border-left: 4px solid var(--accent, var(--azul));
+    }
+    .insight-icon { font-size: 22px; flex-shrink: 0; line-height: 1.2; }
+    .insight-text { font-size: 13px; color: var(--text); line-height: 1.55; }
+    .insight-text b { color: var(--accent, var(--azul)); }
+
+    /* ------------------------------ TABELAS ----------------------------- */
+    .table-card { padding: 0; overflow: hidden; }
+    .table-toolbar {
+      display: flex; align-items: center; gap: 12px; padding: 16px 18px;
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .table-toolbar .count { font-size: 12px; color: var(--text-muted); margin-left: auto; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
+      color: var(--text-muted); font-weight: 700; padding: 12px 16px;
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+      position: sticky; top: 0; background: var(--card); cursor: pointer; user-select: none;
+    }
+    thead th.no-sort { cursor: default; }
+    thead th .sort-ico { margin-left: 5px; opacity: .4; font-size: 10px; }
+    thead th.sorted .sort-ico { opacity: 1; color: var(--azul); }
+    tbody td { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--glass); }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .empty-row { text-align: center; color: var(--text-muted); padding: 40px !important; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600;
+      color: #fff; white-space: nowrap;
+    }
+    .badge-nat { background: var(--border); color: var(--text); }
+    .pill-link {
+      background: transparent; border: 1px solid var(--border); color: var(--azul);
+      padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    }
+    .pill-link:hover { border-color: var(--azul); background: rgba(59,130,246,.1); }
+
+    .progress { height: 7px; background: var(--input-bg); border-radius: 6px; overflow: hidden; min-width: 90px; }
+    .progress > span { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--azul), #06b6d4); }
+
+    /* ------------------------------ FILIAIS ----------------------------- */
+    .lojas-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .loja-card { padding: 20px; transition: transform .18s ease, border-color .18s; }
+    .loja-card:hover { transform: translateY(-3px); border-color: var(--azul); }
+    .loja-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+    .loja-name { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .loja-city { font-size: 11.5px; color: var(--text-muted); }
+    .loja-rank { width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, var(--azul) 16%, transparent); color: var(--azul); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+    .loja-value { font-size: 24px; font-weight: 700; }
+    .loja-value small { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+    .loja-bar { margin: 12px 0 14px; }
+    .loja-stats { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
+    .loja-stats b { color: var(--text); display: block; font-size: 14px; }
+
+    /* --------------------------- COMPARATIVO ---------------------------- */
+    .comp-controls { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+    .comp-controls .field select { min-width: 240px; }
+    .comp-vs { font-size: 18px; font-weight: 800; color: var(--text-muted); padding: 0 4px 10px; }
+    .comp-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+    .comp-side { padding: 18px; position: relative; }
+    .comp-side.side-a { border-top: 3px solid var(--azul); }
+    .comp-side.side-b { border-top: 3px solid var(--roxo); }
+    .comp-side h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .crit-badge { background: var(--vermelho); color: #fff; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px; letter-spacing: .5px; }
+    .comp-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .comp-kpi { background: var(--card-2); border-radius: 12px; padding: 12px; text-align: center; }
+    .comp-kpi .v { font-size: 18px; font-weight: 700; }
+    .comp-kpi .l { font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .4px; margin-top: 3px; }
+    .comp-placeholder { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+    .comp-placeholder i { font-size: 40px; opacity: .4; display: block; margin-bottom: 14px; }
+
+    /* ------------------------------ MODAIS ------------------------------ */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(2,6,23,.72); backdrop-filter: blur(4px);
+      display: none; align-items: flex-start; justify-content: center;
+      padding: 40px 20px; overflow-y: auto;
+    }
+    .modal-overlay.open { display: flex; animation: fade .2s ease; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; width: 100%; max-width: 860px;
+      box-shadow: var(--shadow); animation: pop .25s ease;
+    }
+    @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-header {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+      padding: 20px 22px; border-bottom: 1px solid var(--border);
+    }
+    .modal-header h2 { font-size: 17px; font-weight: 700; line-height: 1.35; }
+    .modal-header .sub { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
+    .modal-close {
+      background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+      width: 34px; height: 34px; border-radius: 9px; font-size: 15px; flex-shrink: 0;
+    }
+    .modal-close:hover { border-color: var(--vermelho); color: var(--vermelho); }
+    .modal-body { padding: 22px; }
+    .modal-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .mk { background: var(--card-2); border-radius: 12px; padding: 14px; }
+    .mk .l { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .4px; }
+    .mk .v { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .modal-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .modal-chart-wrap { position: relative; height: 240px; }
+    .modal-sub-title { font-size: 13px; font-weight: 700; margin: 6px 0 12px; display: flex; align-items: center; gap: 8px; }
+    .modal-sub-title i { color: var(--azul); }
+
+    /* exportar */
+    .export-opt {
+      display: flex; align-items: center; gap: 16px; padding: 16px;
+      border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px;
+      cursor: pointer; transition: all .15s; background: var(--card-2);
+    }
+    .export-opt:hover { border-color: var(--azul); transform: translateY(-2px); }
+    .export-opt .eo-icon { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; flex-shrink: 0; }
+    .export-opt h4 { font-size: 14px; font-weight: 700; }
+    .export-opt p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ------------------------------ LOADING ----------------------------- */
+    .loading-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: color-mix(in srgb, var(--bg) 80%, transparent);
+      backdrop-filter: blur(3px);
+      display: none; align-items: center; justify-content: center; flex-direction: column; gap: 16px;
+    }
+    .loading-overlay.show { display: flex; }
+    .spinner { width: 46px; height: 46px; border: 4px solid var(--border); border-top-color: var(--azul); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-overlay p { color: var(--text-muted); font-size: 13px; font-weight: 600; }
+
+    /* toast */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 300;
+      background: var(--card); border: 1px solid var(--verde); border-left: 4px solid var(--verde);
+      color: var(--text); padding: 14px 18px; border-radius: 12px; box-shadow: var(--shadow);
+      display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500;
+      transform: translateY(120%); transition: transform .35s cubic-bezier(.2,.9,.3,1.3);
+      max-width: 340px;
+    }
+    .toast.show { transform: none; }
+    .toast i { color: var(--verde); font-size: 16px; }
+
+    .sidebar-overlay {
+      display: none; position: fixed; inset: 0; z-index: 55; background: rgba(2,6,23,.6);
+    }
+    .sidebar-overlay.open { display: block; }
+
+    /* ----------------------------- KPI TREND --------------------------- */
+    .kpi-trend {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-weight: 700; font-size: 11.5px; margin-right: 7px;
+      padding: 1px 7px; border-radius: 20px;
+    }
+    .kpi-trend.tg { color: var(--verde); background: color-mix(in srgb, var(--verde) 14%, transparent); }
+    .kpi-trend.tb { color: var(--vermelho); background: color-mix(in srgb, var(--vermelho) 14%, transparent); }
+
+    /* ------------------------------ INTRO ------------------------------ */
+    .intro-overlay {
+      position: fixed; inset: 0; z-index: 150;
+      background:
+        radial-gradient(900px 500px at 15% 0%, rgba(59,130,246,.22), transparent 55%),
+        radial-gradient(900px 500px at 100% 100%, rgba(139,92,246,.20), transparent 55%),
+        #070f1f;
+      display: none; align-items: center; justify-content: center;
+      padding: 30px 20px; overflow-y: auto;
+    }
+    .intro-overlay.open { display: flex; animation: fade .35s ease; }
+    .intro-box {
+      width: 100%; max-width: 920px; position: relative;
+      background: rgba(15,23,42,.72); backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,.12); border-radius: 24px;
+      padding: 40px 44px; box-shadow: 0 30px 80px rgba(0,0,0,.55); color: #f1f5f9;
+    }
+    .intro-skip {
+      position: absolute; top: 18px; right: 18px;
+      width: 36px; height: 36px; border-radius: 10px; font-size: 16px;
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #cbd5e1;
+    }
+    .intro-skip:hover { color: #fff; border-color: rgba(255,255,255,.4); }
+    .intro-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(16,185,129,.14); border: 1px solid rgba(16,185,129,.4); color: #34d399;
+      font-size: 12px; font-weight: 600; padding: 6px 13px; border-radius: 20px; margin-bottom: 22px;
+    }
+    .intro-brand { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+    .intro-logo {
+      width: 60px; height: 60px; border-radius: 16px; flex-shrink: 0;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4); display: grid; place-items: center;
+      font-size: 28px; color: #fff; box-shadow: 0 8px 24px rgba(59,130,246,.45);
+    }
+    .intro-brand h1 { font-size: 34px; font-weight: 700; letter-spacing: 1px; line-height: 1; }
+    .intro-brand p { font-size: 14px; color: #94a3b8; margin-top: 5px; }
+    .intro-lead { font-size: 15.5px; line-height: 1.65; color: #cbd5e1; max-width: 760px; margin-bottom: 26px; }
+    .intro-lead b { color: #fff; }
+    .intro-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px; }
+    .intro-c {
+      background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+      border-radius: 16px; padding: 20px 18px;
+    }
+    .intro-c-ico {
+      width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+      font-size: 19px; color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent);
+      margin-bottom: 14px;
+    }
+    .intro-c h3 { font-size: 15px; font-weight: 700; margin-bottom: 7px; }
+    .intro-c p { font-size: 13px; color: #94a3b8; line-height: 1.55; }
+    .intro-c p b { color: #e2e8f0; }
+    .intro-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .intro-go { font-size: 15px; padding: 12px 22px; }
+    .intro-actions .btn-ghost { color: #cbd5e1; border-color: rgba(255,255,255,.18); }
+    .intro-actions .btn-ghost:hover { border-color: var(--azul); color: #fff; }
+    .intro-foot { margin-top: 22px; font-size: 12px; color: #64748b; }
+    .intro-foot b { color: #94a3b8; }
+
+    /* --------------------------- PLANO DE AÇÃO -------------------------- */
+    .acoes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; }
+    .acao-card { padding: 18px 20px; border-left: 4px solid var(--accent, var(--azul)); display: flex; flex-direction: column; gap: 10px; }
+    .acao-top { display: flex; align-items: center; gap: 12px; }
+    .acao-ico {
+      width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0; display: grid; place-items: center;
+      font-size: 17px; color: var(--accent, var(--azul)); background: color-mix(in srgb, var(--accent, var(--azul)) 16%, transparent);
+    }
+    .acao-title { font-size: 14.5px; font-weight: 700; line-height: 1.3; flex: 1; }
+    .acao-prio { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; padding: 3px 9px; border-radius: 20px; color: #fff; white-space: nowrap; }
+    .acao-desc { font-size: 13px; color: var(--text-muted); line-height: 1.55; }
+    .acao-desc b { color: var(--text); }
+    .acao-foot { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 10px; margin-top: 2px; }
+    .acao-foot b { color: var(--accent, var(--azul)); font-size: 14px; }
+
+    /* --------------------------- SELETOR IDIOMA ------------------------- */
+    .lang-picker {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0 8px 0 11px; height: 40px;
+      transition: border-color .15s;
+    }
+    .lang-picker:hover { border-color: var(--azul); }
+    .lang-picker > i { color: var(--text-muted); font-size: 13px; }
+    .lang-picker select.lang-select {
+      border: none; background: transparent; min-width: 0; width: auto;
+      padding: 0 4px; height: 38px; font-weight: 600; color: var(--text); cursor: pointer;
+    }
+    .lang-picker select.lang-select:focus { outline: none; box-shadow: none; }
+
+    /* --------------------------- BOAS-VINDAS ---------------------------- */
+    .welcome-overlay {
+      position: fixed; inset: 0; z-index: 170;
+      display: none; align-items: center; justify-content: center;
+      padding: 24px;
+      background: color-mix(in srgb, var(--bg) 55%, transparent);
+      -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+    }
+    .welcome-overlay.open { display: flex; animation: wOverlayIn .35s ease both; }
+    .welcome-overlay.closing { animation: wOverlayOut .3s ease forwards; }
+    @keyframes wOverlayIn { from{opacity:0} to{opacity:1} }
+    @keyframes wOverlayOut { from{opacity:1} to{opacity:0} }
+
+    .welcome-card {
+      position: relative; width: 100%; max-width: 480px; text-align: center;
+      background: var(--card);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px; padding: 40px 36px 32px;
+      box-shadow: 0 24px 70px rgba(2,6,23,.45), 0 2px 0 rgba(255,255,255,.04) inset;
+    }
+    .welcome-overlay.open .welcome-card { animation: wCardIn .42s cubic-bezier(.2,.9,.3,1.15) both; }
+    .welcome-overlay.closing .welcome-card { animation: wCardOut .28s ease forwards; }
+    @keyframes wCardIn { from{opacity:0; transform: translateY(14px) scale(.95)} to{opacity:1; transform:none} }
+    @keyframes wCardOut { from{opacity:1; transform:none} to{opacity:0; transform: scale(.96)} }
+
+    .welcome-lang {
+      position: absolute; top: 16px; right: 16px;
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 0 6px 0 9px; height: 32px;
+    }
+    .welcome-lang > i { color: var(--text-muted); font-size: 12px; }
+    .welcome-lang select.lang-select {
+      border: none; background: transparent; min-width: 0; width: auto; padding: 0 2px;
+      height: 30px; font-size: 12.5px; font-weight: 600; color: var(--text); cursor: pointer;
+    }
+    .welcome-lang select.lang-select:focus { outline: none; box-shadow: none; }
+
+    .welcome-icon {
+      width: 64px; height: 64px; margin: 4px auto 18px; border-radius: 18px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      display: grid; place-items: center; font-size: 28px; color: #fff;
+      box-shadow: 0 10px 26px rgba(59,130,246,.45);
+    }
+    .welcome-badge {
+      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .6px;
+      text-transform: uppercase; color: var(--azul);
+      background: color-mix(in srgb, var(--azul) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--azul) 35%, transparent);
+      padding: 5px 12px; border-radius: 20px; margin-bottom: 16px;
+    }
+    .welcome-card h2 { font-size: 22px; font-weight: 700; line-height: 1.3; margin-bottom: 12px; letter-spacing: -.2px; }
+    .welcome-card p { font-size: 14.5px; color: var(--text-muted); line-height: 1.6; margin-bottom: 26px; }
+    .welcome-btn {
+      width: 100%; justify-content: center; font-size: 15px; padding: 13px 20px;
+      box-shadow: 0 8px 20px rgba(59,130,246,.35);
+    }
+    .welcome-btn i { transition: transform .2s ease; }
+    .welcome-btn:hover i { transform: translateX(3px); }
+
+    /* ----------------------------- RESPONSIVO --------------------------- */
+    @media (max-width: 1100px) {
+      .chart-grid { grid-template-columns: 1fr; }
+      .lojas-grid { grid-template-columns: repeat(2, 1fr); }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .comp-sides { grid-template-columns: 1fr; }
+      .modal-charts { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: none; }
+      .main-content { margin-left: 0; }
+      .hamburger { display: inline-flex; align-items: center; justify-content: center; }
+      .lojas-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .content { padding: 16px; }
+      .top-bar { padding: 12px 16px; }
+      .search-field input { min-width: 140px; }
+      .kpi-value { font-size: 20px; }
+      .modal-kpis, .comp-kpis { grid-template-columns: 1fr; }
+      .intro-cards { grid-template-columns: 1fr; }
+      .intro-box { padding: 28px 20px; }
+      .intro-brand h1 { font-size: 28px; }
+      .acoes-grid { grid-template-columns: 1fr; }
+      #planoKpis { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================== LOADING OVERLAY ===================== -->
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <p id="loadingMsg">Carregando dados…</p>
+  </div>
+
+  <!-- ===================== TOAST ===================== -->
+  <div class="toast" id="toast"><i class="fa-solid fa-circle-check"></i><span id="toastMsg"></span></div>
+
+  <!-- ===================== SIDEBAR OVERLAY (mobile) ===================== -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar(false)"></div>
+
+  <!-- ===================== INTRO / SOBRE ===================== -->
+  <div class="intro-overlay" id="intro">
+    <div class="intro-box">
+      <button class="intro-skip" onclick="fecharIntro()" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      <div class="intro-badge"><i class="fa-solid fa-circle-check"></i> <span data-i18n="intro_badge">Sistema real em produção · demonstração pública</span></div>
+      <div class="intro-brand">
+        <div class="intro-logo"><i class="fa-solid fa-shield-halved"></i></div>
+        <div>
+          <h1>SAPP</h1>
+          <p data-i18n="intro_sub">Sistema de Auditoria e Prevenção de Perdas</p>
+        </div>
+      </div>
+      <p class="intro-lead" data-i18n-html="intro_lead">
+        Plataforma de <b>BI para prevenção de perdas por vencimento</b> em redes de farmácia.
+        Esta é uma versão demonstrativa, em produção numa rede regional, aqui apresentada com <b>dados fictícios</b>.
+      </p>
+      <div class="intro-cards">
+        <div class="intro-c"><div class="intro-c-ico" style="--accent:var(--vermelho)"><i class="fa-solid fa-triangle-exclamation"></i></div>
+          <h3 data-i18n="intro_p_t">O problema</h3>
+          <p data-i18n-html="intro_p_d">Medicamento vencido é perda direta de margem. Sem visibilidade, a rede não sabe <i>onde</i>, <i>o quê</i> nem <i>quanto</i> está perdendo.</p>
+        </div>
+        <div class="intro-c"><div class="intro-c-ico" style="--accent:var(--azul)"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+          <h3 data-i18n="intro_s_t">A solução</h3>
+          <p data-i18n-html="intro_s_d">Consolida as perdas por produto, fabricante, filial e período — com insights e <b>plano de ação automático</b> para o time de prevenção.</p>
+        </div>
+        <div class="intro-c"><div class="intro-c-ico" style="--accent:var(--verde)"><i class="fa-solid fa-arrow-trend-down"></i></div>
+          <h3 data-i18n="intro_i_t">O impacto</h3>
+          <p data-i18n-html="intro_i_d">Transforma dado bruto em decisão: prioriza o que auditar, embasa renegociação com fornecedores e reduz a perda recorrente.</p>
+        </div>
+      </div>
+      <div class="intro-actions">
+        <button class="btn btn-primary intro-go" onclick="fecharIntro()"><i class="fa-solid fa-arrow-right-to-bracket"></i> <span data-i18n="intro_go">Explorar o dashboard</span></button>
+        <a class="btn btn-ghost" href="https://www.linkedin.com/in/ryckelmy" target="_blank" rel="noopener"><i class="fa-brands fa-linkedin"></i> LinkedIn</a>
+      </div>
+      <div class="intro-foot" data-i18n-html="intro_foot">Desenvolvido por <b>Ryckelmy Fernandes</b> · 2025 · dados 100% fictícios (Rede FarmaVita)</div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL DE BOAS-VINDAS ===================== -->
+  <div class="welcome-overlay" id="bemvindo" onclick="if(event.target===this)fecharBemVindo()">
+    <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welTitle">
+      <div class="welcome-lang" data-i18n-title="lang_title">
+        <i class="fa-solid fa-globe"></i>
+        <select class="lang-select" onchange="setLang(this.value)" aria-label="Language"></select>
+      </div>
+      <div class="welcome-icon"><i class="fa-solid fa-shield-halved"></i></div>
+      <div class="welcome-badge" data-i18n="wel_badge">Demonstração de Portfólio</div>
+      <h2 id="welTitle" data-i18n="wel_title">Bem-vindo ao sistema de Prevenção de Perdas</h2>
+      <p data-i18n="wel_desc">Este ambiente é uma demonstração com dados fictícios, criado exclusivamente para fins de portfólio e apresentação.</p>
+      <button class="btn btn-primary welcome-btn" onclick="fecharBemVindo()"><span data-i18n="wel_btn">Entendi, continuar</span> <i class="fa-solid fa-arrow-right"></i></button>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-logo"><i class="fa-solid fa-shield-halved"></i></div>
+          <div class="brand-text">
+            <h1>SAPP</h1>
+            <p data-i18n="brand_sub">Auditoria &amp; Prevenção de Perdas</p>
+          </div>
+        </div>
+        <div class="demo-badge"><i class="fa-solid fa-flask"></i> <span data-i18n="demo_badge">Versão Demo — Dados fictícios</span></div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-label" data-i18n="nav_label">Navegação</div>
+        <button class="nav-item active" data-tab="tab-dash" onclick="switchTab('tab-dash')"><i class="fa-solid fa-gauge-high"></i> <span data-i18n="nav_dash">Dashboard</span></button>
+        <button class="nav-item" data-tab="tab-plano" onclick="switchTab('tab-plano')"><i class="fa-solid fa-list-check"></i> <span data-i18n="nav_plano">Plano de Ação</span></button>
+        <button class="nav-item" data-tab="tab-prods" onclick="switchTab('tab-prods')"><i class="fa-solid fa-pills"></i> <span data-i18n="nav_prods">Produtos</span></button>
+        <button class="nav-item" data-tab="tab-labs" onclick="switchTab('tab-labs')"><i class="fa-solid fa-industry"></i> <span data-i18n="nav_labs">Fabricantes</span></button>
+        <button class="nav-item" data-tab="tab-lojas" onclick="switchTab('tab-lojas')"><i class="fa-solid fa-store"></i> <span data-i18n="nav_lojas">Filiais</span></button>
+        <button class="nav-item" data-tab="tab-comparativo" onclick="switchTab('tab-comparativo')"><i class="fa-solid fa-scale-balanced"></i> <span data-i18n="nav_comp">Comparativo BI</span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="author">Ryckelmy Fernandes</div>
+        <div data-i18n="foot_role">Desenvolvedor · 2025</div>
+        <a class="linkedin" href="https://www.linkedin.com/in/ryckelmy" target="_blank" rel="noopener">
+          <i class="fa-brands fa-linkedin"></i> linkedin.com/in/ryckelmy
+        </a>
+        <div class="sys-info">
+          <i class="fa-solid fa-database"></i> <span data-i18n="foot_db">Rede FarmaVita (fictícia)</span><br>
+          <i class="fa-solid fa-calendar"></i> <span data-i18n="foot_period">Período: Jan–Jun/2025</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="main-content">
+      <header class="top-bar">
+        <div class="top-bar-row">
+          <button class="hamburger" onclick="toggleSidebar(true)"><i class="fa-solid fa-bars"></i></button>
+          <div class="page-title" id="pageTitle"><i class="fa-solid fa-gauge-high"></i> Dashboard Geral</div>
+          <div class="top-actions">
+            <div class="lang-picker" data-i18n-title="lang_title"><i class="fa-solid fa-globe"></i><select class="lang-select" onchange="setLang(this.value)" aria-label="Language"></select></div>
+            <button class="btn btn-ghost" onclick="abrirIntro()" data-i18n-title="btn_sobre"><i class="fa-solid fa-circle-info"></i> <span data-i18n="btn_sobre">Sobre</span></button>
+            <button class="btn" onclick="abrirModalExportar()"><i class="fa-solid fa-file-export"></i> <span data-i18n="btn_export">Exportar</span></button>
+            <button class="btn btn-icon" id="themeBtn" onclick="toggleTema()" data-i18n-title="theme_title" title="Alternar tema"><i class="fa-solid fa-moon"></i></button>
+          </div>
+        </div>
+
+        <div class="filters" id="filtersBar">
+          <div class="field">
+            <label data-i18n="f_period">Período</label>
+            <select id="fPeriodo" onchange="processar()"></select>
+          </div>
+          <div class="field search-field">
+            <label data-i18n="f_search">Buscar produto</label>
+            <div style="position:relative">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="search" id="fBusca" data-i18n-ph="f_search_ph" placeholder="Nome ou código…" oninput="processar()">
+            </div>
+          </div>
+          <div class="field">
+            <label data-i18n="f_filial">Filial</label>
+            <select id="fFilial" onchange="processar()"></select>
+          </div>
+          <div class="field">
+            <label data-i18n="f_linha">Linha</label>
+            <select id="fLinha" onchange="processar()"></select>
+          </div>
+          <div class="field">
+            <label data-i18n="f_nat">Natureza</label>
+            <select id="fNat" onchange="processar()"></select>
+          </div>
+          <div class="field">
+            <label data-i18n="f_fab">Fabricante</label>
+            <select id="fFab" onchange="processar()"></select>
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <button class="btn btn-ghost" onclick="resetFiltros()"><i class="fa-solid fa-eraser"></i> <span data-i18n="f_clear">Limpar Filtros</span></button>
+          </div>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- ================= TAB: DASHBOARD ================= -->
+        <section class="tab-content active" id="tab-dash">
+          <div class="kpi-grid" id="kpiRow1"></div>
+          <div class="kpi-grid" id="kpiRow2"></div>
+
+          <div class="chart-grid">
+            <div class="card chart-card full">
+              <div class="chart-head"><div class="chart-title"><i class="fa-solid fa-chart-line"></i> <span data-i18n="chart_evol">Evolução Mensal das Perdas</span></div></div>
+              <div class="chart-wrap"><canvas id="chartEvolucao"></canvas></div>
+            </div>
+            <div class="card chart-card">
+              <div class="chart-head"><div class="chart-title"><i class="fa-solid fa-chart-pie"></i> <span data-i18n="chart_linha">Distribuição por Linha</span></div></div>
+              <div class="chart-wrap"><canvas id="chartLinha"></canvas></div>
+            </div>
+            <div class="card chart-card">
+              <div class="chart-head"><div class="chart-title"><i class="fa-solid fa-ranking-star"></i> <span data-i18n="chart_fab">Top 10 Fabricantes</span></div></div>
+              <div class="chart-wrap"><canvas id="chartFab"></canvas></div>
+            </div>
+            <div class="card chart-card full">
+              <div class="chart-head"><div class="chart-title"><i class="fa-solid fa-store"></i> <span data-i18n="chart_filial">Perdas por Filial</span></div></div>
+              <div class="chart-wrap"><canvas id="chartFilial"></canvas></div>
+            </div>
+          </div>
+
+          <div class="section-title"><i class="fa-solid fa-lightbulb"></i> <span data-i18n="insights_title">Insights Automáticos</span></div>
+          <div class="insights-grid" id="insights"></div>
+        </section>
+
+        <!-- ================= TAB: PRODUTOS ================= -->
+        <section class="tab-content" id="tab-prods">
+          <div class="card table-card">
+            <div class="table-toolbar">
+              <div class="search-field" style="position:relative">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" id="prodSearch" data-i18n-ph="prod_search_ph" placeholder="Filtrar na tabela…" oninput="atualizarProdutos()">
+              </div>
+              <span class="count" id="prodCount"></span>
+            </div>
+            <div class="table-scroll">
+              <table id="prodTable">
+                <thead>
+                  <tr>
+                    <th onclick="sortProd('cod')" data-k="cod"><span data-i18n="th_cod">Código</span> <i class="fa-solid fa-sort sort-ico"></i></th>
+                    <th onclick="sortProd('desc')" data-k="desc"><span data-i18n="th_desc">Descrição</span> <i class="fa-solid fa-sort sort-ico"></i></th>
+                    <th onclick="sortProd('fab')" data-k="fab"><span data-i18n="th_fab">Fabricante</span> <i class="fa-solid fa-sort sort-ico"></i></th>
+                    <th onclick="sortProd('linha')" data-k="linha"><span data-i18n="th_linha">Linha</span> <i class="fa-solid fa-sort sort-ico"></i></th>
+                    <th class="num" onclick="sortProd('qtd')" data-k="qtd"><span data-i18n="th_qtd">Qtd.</span> <i class="fa-solid fa-sort sort-ico"></i></th>
+                    <th class="num" onclick="sortProd('vlr')" data-k="vlr"><span data-i18n="th_valor">Valor</span> <i class="fa-solid fa-sort sort-ico"></i></th>
+                    <th class="num" onclick="sortProd('nfiliais')" data-k="nfiliais"><span data-i18n="th_filiais">Filiais</span> <i class="fa-solid fa-sort sort-ico"></i></th>
+                    <th class="no-sort" data-i18n="th_acao">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="prodBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB: FABRICANTES ================= -->
+        <section class="tab-content" id="tab-labs">
+          <div class="card table-card">
+            <div class="table-toolbar">
+              <div class="search-field" style="position:relative">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" id="labSearch" data-i18n-ph="lab_search_ph" placeholder="Filtrar fabricante…" oninput="atualizarFabricantes()">
+              </div>
+              <span class="count" id="labCount"></span>
+            </div>
+            <div class="table-scroll">
+              <table id="labTable">
+                <thead>
+                  <tr>
+                    <th onclick="sortLab('fab')" data-k="fab"><span data-i18n="th_fab">Fabricante</span> <i class="fa-solid fa-sort sort-ico"></i></th>
+                    <th class="num" onclick="sortLab('nskus')" data-k="nskus"><span data-i18n="th_skus">SKUs</span> <i class="fa-solid fa-sort sort-ico"></i></th>
+                    <th class="num" onclick="sortLab('qtd')" data-k="qtd"><span data-i18n="th_qtd">Qtd.</span> <i class="fa-solid fa-sort sort-ico"></i></th>
+                    <th class="num" onclick="sortLab('vlr')" data-k="vlr"><span data-i18n="th_valor">Valor</span> <i class="fa-solid fa-sort sort-ico"></i></th>
+                    <th onclick="sortLab('vlr')" data-k="vlr" style="min-width:160px" data-i18n="th_pct">% do Total</th>
+                    <th class="num" onclick="sortLab('nfiliais')" data-k="nfiliais"><span data-i18n="th_filiais">Filiais</span> <i class="fa-solid fa-sort sort-ico"></i></th>
+                    <th class="no-sort" data-i18n="th_acao">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="labBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB: FILIAIS ================= -->
+        <section class="tab-content" id="tab-lojas">
+          <div class="lojas-grid" id="lojasGrid"></div>
+        </section>
+
+        <!-- ================= TAB: COMPARATIVO ================= -->
+        <section class="tab-content" id="tab-comparativo">
+          <div class="card" style="padding:18px; margin-bottom:4px;">
+            <div class="chart-title" style="margin-bottom:16px;"><i class="fa-solid fa-scale-balanced"></i> <span data-i18n="comp_title">Comparativo de BI</span></div>
+            <div class="comp-controls">
+              <div class="field">
+                <label data-i18n="comp_a">Recorte A</label>
+                <select id="compA"></select>
+              </div>
+              <div class="comp-vs">VS</div>
+              <div class="field">
+                <label data-i18n="comp_b">Recorte B</label>
+                <select id="compB"></select>
+              </div>
+              <div class="field">
+                <label>&nbsp;</label>
+                <button class="btn btn-primary" onclick="atualizarComparativo()"><i class="fa-solid fa-code-compare"></i> <span data-i18n="comp_compare">Comparar</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div id="compResult">
+            <div class="card comp-placeholder">
+              <i class="fa-solid fa-scale-balanced"></i>
+              <span data-i18n-html="comp_placeholder">Selecione dois recortes (filiais ou períodos) e clique em <b>&nbsp;Comparar</b>.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB: PLANO DE AÇÃO ================= -->
+        <section class="tab-content" id="tab-plano">
+          <div class="kpi-grid" id="planoKpis" style="grid-template-columns:repeat(3,1fr)"></div>
+          <div class="section-title"><i class="fa-solid fa-list-check"></i> <span data-i18n="plano_section">Recomendações priorizadas</span> <span id="planoHint" style="font-weight:500;font-size:12px;color:var(--text-muted);margin-left:6px"></span></div>
+          <div class="acoes-grid" id="acoesGrid"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================== MODAL GENÉRICO DE DETALHE ===================== -->
+  <div class="modal-overlay" id="modalDetalhe" onclick="if(event.target===this)fecharModal('modalDetalhe')">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="mdTitle">—</h2>
+          <div class="sub" id="mdSub"></div>
+        </div>
+        <button class="modal-close" onclick="fecharModal('modalDetalhe')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body" id="mdBody"></div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL EXPORTAR ===================== -->
+  <div class="modal-overlay" id="modalExport" onclick="if(event.target===this)fecharModal('modalExport')">
+    <div class="modal" style="max-width:480px">
+      <div class="modal-header">
+        <div><h2><i class="fa-solid fa-file-export"></i> <span data-i18n="export_title">Exportar Relatório</span></h2><div class="sub" data-i18n="export_sub">Baseado nos filtros aplicados</div></div>
+        <button class="modal-close" onclick="fecharModal('modalExport')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="export-opt" onclick="exportarCSV()">
+          <div class="eo-icon" style="background:rgba(16,185,129,.16);color:var(--verde)"><i class="fa-solid fa-file-csv"></i></div>
+          <div><h4 data-i18n="export_csv_h">Exportar CSV</h4><p data-i18n="export_csv_p">Baixa os registros filtrados em formato CSV.</p></div>
+        </div>
+        <div class="export-opt" onclick="copiarResumo()">
+          <div class="eo-icon" style="background:rgba(59,130,246,.16);color:var(--azul)"><i class="fa-solid fa-clipboard"></i></div>
+          <div><h4 data-i18n="export_copy_h">Copiar Resumo</h4><p data-i18n="export_copy_p">Copia os KPIs principais para a área de transferência.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  /* =======================================================================
+     SAPP — Sistema de Auditoria e Prevenção de Perdas (DEMO)
+     Dados 100% fictícios — Rede FarmaVita
+     ======================================================================= */
+
+  const MONTH_ORDER = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+
+  /* =======================================================================
+     I18N — Português / English / Español / 中文
+     ======================================================================= */
+  const LANGS = { pt:'Português', en:'English', es:'Español', zh:'中文' };
+  let LANG = localStorage.getItem('sapp-lang') || 'pt';
+  if(!LANGS[LANG]) LANG = 'pt';
+
+  const MES_FULL_I18N = {
+    pt:{JAN:'Janeiro',FEV:'Fevereiro',MAR:'Março',ABR:'Abril',MAI:'Maio',JUN:'Junho'},
+    en:{JAN:'January',FEV:'February',MAR:'March',ABR:'April',MAI:'May',JUN:'June'},
+    es:{JAN:'Enero',FEV:'Febrero',MAR:'Marzo',ABR:'Abril',MAI:'Mayo',JUN:'Junio'},
+    zh:{JAN:'一月',FEV:'二月',MAR:'三月',ABR:'四月',MAI:'五月',JUN:'六月'}
+  };
+  // Proxy: MES_FULL[m] resolve para o idioma atual sem tocar nos call-sites
+  const MES_FULL = new Proxy({}, { get:(_, m)=> (MES_FULL_I18N[LANG]||MES_FULL_I18N.pt)[m] } );
+  function mesFull(m){ return (MES_FULL_I18N[LANG]||MES_FULL_I18N.pt)[m] || m; }
+
+  const NAT_LABEL = {
+    pt:{VENCIDO:'Vencido',AVARIADO:'Avariado',RESGATE:'Resgate'},
+    en:{VENCIDO:'Expired',AVARIADO:'Damaged',RESGATE:'Recovered'},
+    es:{VENCIDO:'Vencido',AVARIADO:'Dañado',RESGATE:'Rescate'},
+    zh:{VENCIDO:'过期',AVARIADO:'损坏',RESGATE:'回收'}
+  };
+  function natLabel(n){ return (NAT_LABEL[LANG]||NAT_LABEL.pt)[n] || n; }
+
+  const PRIO_LABEL = {
+    pt:{Alta:'Alta',Média:'Média',Baixa:'Baixa'},
+    en:{Alta:'High',Média:'Medium',Baixa:'Low'},
+    es:{Alta:'Alta',Média:'Media',Baixa:'Baja'},
+    zh:{Alta:'高',Média:'中',Baixa:'低'}
+  };
+  function prioLabel(p){ return (PRIO_LABEL[LANG]||PRIO_LABEL.pt)[p] || p; }
+
+  const I18N = {
+    brand_sub:{pt:'Auditoria & Prevenção de Perdas',en:'Audit & Loss Prevention',es:'Auditoría y Prevención de Pérdidas',zh:'审计与损耗防控'},
+    demo_badge:{pt:'Versão Demo — Dados fictícios',en:'Demo Version — Fictional data',es:'Versión Demo — Datos ficticios',zh:'演示版 — 虚构数据'},
+    nav_label:{pt:'Navegação',en:'Navigation',es:'Navegación',zh:'导航'},
+    nav_dash:{pt:'Dashboard',en:'Dashboard',es:'Panel',zh:'仪表盘'},
+    nav_plano:{pt:'Plano de Ação',en:'Action Plan',es:'Plan de Acción',zh:'行动计划'},
+    nav_prods:{pt:'Produtos',en:'Products',es:'Productos',zh:'产品'},
+    nav_labs:{pt:'Fabricantes',en:'Manufacturers',es:'Fabricantes',zh:'制造商'},
+    nav_lojas:{pt:'Filiais',en:'Branches',es:'Sucursales',zh:'门店'},
+    nav_comp:{pt:'Comparativo BI',en:'BI Comparison',es:'Comparativo BI',zh:'BI 对比'},
+    foot_role:{pt:'Desenvolvedor · 2025',en:'Developer · 2025',es:'Desarrollador · 2025',zh:'开发者 · 2025'},
+    foot_db:{pt:'Rede FarmaVita (fictícia)',en:'FarmaVita network (fictional)',es:'Red FarmaVita (ficticia)',zh:'FarmaVita 连锁（虚构）'},
+    foot_period:{pt:'Período: Jan–Jun/2025',en:'Period: Jan–Jun/2025',es:'Período: Ene–Jun/2025',zh:'周期：2025年1–6月'},
+    btn_sobre:{pt:'Sobre',en:'About',es:'Acerca de',zh:'关于'},
+    btn_export:{pt:'Exportar',en:'Export',es:'Exportar',zh:'导出'},
+    theme_title:{pt:'Alternar tema',en:'Toggle theme',es:'Cambiar tema',zh:'切换主题'},
+    lang_title:{pt:'Idioma',en:'Language',es:'Idioma',zh:'语言'},
+
+    title_dash:{pt:'Dashboard Geral',en:'Overview Dashboard',es:'Panel General',zh:'总览仪表盘'},
+    title_plano:{pt:'Plano de Ação',en:'Action Plan',es:'Plan de Acción',zh:'行动计划'},
+    title_prods:{pt:'Produtos',en:'Products',es:'Productos',zh:'产品'},
+    title_labs:{pt:'Fabricantes',en:'Manufacturers',es:'Fabricantes',zh:'制造商'},
+    title_lojas:{pt:'Filiais',en:'Branches',es:'Sucursales',zh:'门店'},
+    title_comp:{pt:'Comparativo BI',en:'BI Comparison',es:'Comparativo BI',zh:'BI 对比'},
+
+    f_period:{pt:'Período',en:'Period',es:'Período',zh:'周期'},
+    f_period_all:{pt:'Todos os períodos',en:'All periods',es:'Todos los períodos',zh:'所有周期'},
+    f_search:{pt:'Buscar produto',en:'Search product',es:'Buscar producto',zh:'搜索产品'},
+    f_search_ph:{pt:'Nome ou código…',en:'Name or code…',es:'Nombre o código…',zh:'名称或编码…'},
+    f_filial:{pt:'Filial',en:'Branch',es:'Sucursal',zh:'门店'},
+    f_filial_all:{pt:'Todas as filiais',en:'All branches',es:'Todas las sucursales',zh:'所有门店'},
+    f_linha:{pt:'Linha',en:'Category',es:'Línea',zh:'品类'},
+    f_linha_all:{pt:'Todas as linhas',en:'All categories',es:'Todas las líneas',zh:'所有品类'},
+    f_nat:{pt:'Natureza',en:'Type',es:'Naturaleza',zh:'类型'},
+    f_nat_all:{pt:'Todas as naturezas',en:'All types',es:'Todas las naturalezas',zh:'所有类型'},
+    f_fab:{pt:'Fabricante',en:'Manufacturer',es:'Fabricante',zh:'制造商'},
+    f_fab_all:{pt:'Todos os fabricantes',en:'All manufacturers',es:'Todos los fabricantes',zh:'所有制造商'},
+    f_clear:{pt:'Limpar Filtros',en:'Clear Filters',es:'Limpiar Filtros',zh:'清除筛选'},
+
+    chart_evol:{pt:'Evolução Mensal das Perdas',en:'Monthly Loss Evolution',es:'Evolución Mensual de Pérdidas',zh:'每月损耗趋势'},
+    chart_linha:{pt:'Distribuição por Linha',en:'Distribution by Category',es:'Distribución por Línea',zh:'按品类分布'},
+    chart_fab:{pt:'Top 10 Fabricantes',en:'Top 10 Manufacturers',es:'Top 10 Fabricantes',zh:'制造商 前10'},
+    chart_filial:{pt:'Perdas por Filial',en:'Losses by Branch',es:'Pérdidas por Sucursal',zh:'各门店损耗'},
+    insights_title:{pt:'Insights Automáticos',en:'Automatic Insights',es:'Insights Automáticos',zh:'自动洞察'},
+
+    kpi_perda_total:{pt:'Perda Total',en:'Total Loss',es:'Pérdida Total',zh:'总损耗'},
+    kpi_skus:{pt:'SKUs Únicos',en:'Unique SKUs',es:'SKUs Únicos',zh:'独立SKU'},
+    kpi_mes_critico:{pt:'Mês Crítico',en:'Critical Month',es:'Mes Crítico',zh:'高峰月份'},
+    kpi_filial_critica:{pt:'Filial Crítica',en:'Critical Branch',es:'Sucursal Crítica',zh:'高峰门店'},
+    kpi_media_sku:{pt:'Perda Média / SKU',en:'Avg Loss / SKU',es:'Pérdida Media / SKU',zh:'单SKU均损'},
+    kpi_conc_top10:{pt:'Concentração Top 10',en:'Top 10 Concentration',es:'Concentración Top 10',zh:'前10集中度'},
+    kpi_alertas:{pt:'Alertas',en:'Alerts',es:'Alertas',zh:'警报'},
+    kpi_impacto_top5:{pt:'Impacto Top 5',en:'Top 5 Impact',es:'Impacto Top 5',zh:'前5影响'},
+    sub_vs_prev:{pt:'vs. mês anterior',en:'vs. previous month',es:'vs. mes anterior',zh:'对比上月'},
+    sub_registros:{pt:'{n} registros',en:'{n} records',es:'{n} registros',zh:'{n} 条记录'},
+    sub_unidades:{pt:'{n} unidades',en:'{n} units',es:'{n} unidades',zh:'{n} 单位'},
+    sub_sem_dados:{pt:'sem dados',en:'no data',es:'sin datos',zh:'无数据'},
+    sub_media_prod:{pt:'valor médio por produto',en:'average value per product',es:'valor medio por producto',zh:'每产品平均值'},
+    sub_top10:{pt:'dos piores 10 produtos',en:'from the worst 10 products',es:'de los peores 10 productos',zh:'最差10产品占比'},
+    sub_alertas:{pt:'produtos > R$ 500',en:'products > R$ 500',es:'productos > R$ 500',zh:'产品 > R$ 500'},
+    sub_top5:{pt:'dos piores 5 produtos',en:'from the worst 5 products',es:'de los peores 5 productos',zh:'最差5产品占比'},
+
+    ins_top_prod:{pt:'<b>{desc}</b> concentra <b>{pct}</b> das perdas, presente em <b>{n}</b> filial(is). Total: {total}.',en:'<b>{desc}</b> accounts for <b>{pct}</b> of losses, present in <b>{n}</b> branch(es). Total: {total}.',es:'<b>{desc}</b> concentra <b>{pct}</b> de las pérdidas, presente en <b>{n}</b> sucursal(es). Total: {total}.',zh:'<b>{desc}</b> 占损耗的 <b>{pct}</b>，分布于 <b>{n}</b> 家门店。合计：{total}。'},
+    ins_mes:{pt:'<b>{mes}</b> foi o pico de perdas, com <b>{vlr}</b> ({pct} do período).',en:'<b>{mes}</b> was the loss peak, with <b>{vlr}</b> ({pct} of the period).',es:'<b>{mes}</b> fue el pico de pérdidas, con <b>{vlr}</b> ({pct} del período).',zh:'<b>{mes}</b> 是损耗高峰，达 <b>{vlr}</b>（占周期 {pct}）。'},
+    ins_filial:{pt:'<b>{filial}</b> representa <b>{pct}</b> do total de perdas — a filial com maior impacto.',en:'<b>{filial}</b> represents <b>{pct}</b> of total losses — the highest-impact branch.',es:'<b>{filial}</b> representa <b>{pct}</b> del total de pérdidas — la sucursal de mayor impacto.',zh:'<b>{filial}</b> 占总损耗的 <b>{pct}</b> — 影响最大的门店。'},
+    ins_fab:{pt:'O fabricante <b>{fab}</b> lidera as perdas com <b>{vlr}</b> ({pct} do total).',en:'Manufacturer <b>{fab}</b> leads losses with <b>{vlr}</b> ({pct} of total).',es:'El fabricante <b>{fab}</b> lidera las pérdidas con <b>{vlr}</b> ({pct} del total).',zh:'制造商 <b>{fab}</b> 损耗最高，达 <b>{vlr}</b>（占总额 {pct}）。'},
+    ins_venc:{pt:'Perdas por <b>vencimento</b> somam <b>{vlr}</b> — <b>{pct}</b> de tudo. Foco de prevenção.',en:'Losses from <b>expiry</b> total <b>{vlr}</b> — <b>{pct}</b> of everything. Prevention focus.',es:'Las pérdidas por <b>vencimiento</b> suman <b>{vlr}</b> — <b>{pct}</b> del total. Foco de prevención.',zh:'<b>过期</b>造成的损耗合计 <b>{vlr}</b> — 占全部的 <b>{pct}</b>。防控重点。'},
+    empty_filtros:{pt:'Nenhum dado para os filtros atuais.',en:'No data for the current filters.',es:'Sin datos para los filtros actuales.',zh:'当前筛选无数据。'},
+
+    prod_search_ph:{pt:'Filtrar na tabela…',en:'Filter in table…',es:'Filtrar en la tabla…',zh:'在表格中筛选…'},
+    lab_search_ph:{pt:'Filtrar fabricante…',en:'Filter manufacturer…',es:'Filtrar fabricante…',zh:'筛选制造商…'},
+    th_cod:{pt:'Código',en:'Code',es:'Código',zh:'编码'},
+    th_desc:{pt:'Descrição',en:'Description',es:'Descripción',zh:'描述'},
+    th_fab:{pt:'Fabricante',en:'Manufacturer',es:'Fabricante',zh:'制造商'},
+    th_linha:{pt:'Linha',en:'Category',es:'Línea',zh:'品类'},
+    th_qtd:{pt:'Qtd.',en:'Qty.',es:'Cant.',zh:'数量'},
+    th_valor:{pt:'Valor',en:'Value',es:'Valor',zh:'金额'},
+    th_filiais:{pt:'Filiais',en:'Branches',es:'Sucursales',zh:'门店'},
+    th_acao:{pt:'Ação',en:'Action',es:'Acción',zh:'操作'},
+    th_skus:{pt:'SKUs',en:'SKUs',es:'SKUs',zh:'SKU'},
+    th_pct:{pt:'% do Total',en:'% of Total',es:'% del Total',zh:'占比'},
+    prod_count:{pt:'{n} produto(s) · {total}',en:'{n} product(s) · {total}',es:'{n} producto(s) · {total}',zh:'{n} 个产品 · {total}'},
+    lab_count:{pt:'{n} fabricante(s) · {total}',en:'{n} manufacturer(s) · {total}',es:'{n} fabricante(s) · {total}',zh:'{n} 个制造商 · {total}'},
+    btn_detalhes:{pt:'Detalhes',en:'Details',es:'Detalles',zh:'详情'},
+    empty_table:{pt:'Nenhum registro para os filtros atuais.',en:'No records for the current filters.',es:'Sin registros para los filtros actuales.',zh:'当前筛选无记录。'},
+
+    loja_em_perdas:{pt:'em perdas',en:'in losses',es:'en pérdidas',zh:'损耗'},
+    loja_skus:{pt:'SKUs únicos',en:'Unique SKUs',es:'SKUs únicos',zh:'独立SKU'},
+    loja_unidades:{pt:'Unidades',en:'Units',es:'Unidades',zh:'单位'},
+    loja_mescrit:{pt:'Mês crítico',en:'Critical month',es:'Mes crítico',zh:'高峰月份'},
+    empty_lojas:{pt:'Nenhum registro para os filtros atuais.',en:'No records for the current filters.',es:'Sin registros para los filtros actuales.',zh:'当前筛选无记录。'},
+
+    comp_title:{pt:'Comparativo de BI',en:'BI Comparison',es:'Comparativo de BI',zh:'BI 对比分析'},
+    comp_a:{pt:'Recorte A',en:'Segment A',es:'Segmento A',zh:'对象 A'},
+    comp_b:{pt:'Recorte B',en:'Segment B',es:'Segmento B',zh:'对象 B'},
+    comp_compare:{pt:'Comparar',en:'Compare',es:'Comparar',zh:'对比'},
+    comp_placeholder:{pt:'Selecione dois recortes (filiais ou períodos) e clique em <b>&nbsp;Comparar</b>.',en:'Select two segments (branches or periods) and click <b>&nbsp;Compare</b>.',es:'Seleccione dos segmentos (sucursales o períodos) y haga clic en <b>&nbsp;Comparar</b>.',zh:'选择两个对象（门店或周期）并点击 <b>&nbsp;对比</b>。'},
+    comp_grp_filiais:{pt:'Filiais',en:'Branches',es:'Sucursales',zh:'门店'},
+    comp_grp_periodos:{pt:'Períodos',en:'Periods',es:'Períodos',zh:'周期'},
+    comp_periodo:{pt:'Período {p}',en:'Period {p}',es:'Período {p}',zh:'周期 {p}'},
+    comp_perda_total:{pt:'Perda Total',en:'Total Loss',es:'Pérdida Total',zh:'总损耗'},
+    comp_skus:{pt:'SKUs',en:'SKUs',es:'SKUs',zh:'SKU'},
+    comp_unidades:{pt:'Unidades',en:'Units',es:'Unidades',zh:'单位'},
+    comp_critico:{pt:'CRÍTICO',en:'CRITICAL',es:'CRÍTICO',zh:'关键'},
+    comp_radar:{pt:'Distribuição por Linha',en:'Distribution by Category',es:'Distribución por Línea',zh:'按品类分布'},
+    comp_bar:{pt:'Evolução Mensal',en:'Monthly Evolution',es:'Evolución Mensual',zh:'每月趋势'},
+    comp_prodtable:{pt:'Produtos: comuns vs. exclusivos',en:'Products: shared vs. exclusive',es:'Productos: comunes vs. exclusivos',zh:'产品：共有 vs. 独有'},
+    comp_th_prod:{pt:'Produto',en:'Product',es:'Producto',zh:'产品'},
+    comp_th_sit:{pt:'Situação',en:'Status',es:'Situación',zh:'状态'},
+    comp_count:{pt:'{n} produtos · {ambos} em ambos',en:'{n} products · {ambos} in both',es:'{n} productos · {ambos} en ambos',zh:'{n} 个产品 · {ambos} 个共有'},
+    sit_ambos:{pt:'Ambos',en:'Both',es:'Ambos',zh:'共有'},
+    sit_a:{pt:'Só A',en:'Only A',es:'Solo A',zh:'仅A'},
+    sit_b:{pt:'Só B',en:'Only B',es:'Solo B',zh:'仅B'},
+    comp_diff:{pt:'Selecione dois recortes diferentes.',en:'Select two different segments.',es:'Seleccione dos segmentos diferentes.',zh:'请选择两个不同的对象。'},
+
+    plano_section:{pt:'Recomendações priorizadas',en:'Prioritized recommendations',es:'Recomendaciones priorizadas',zh:'优先级建议'},
+    kpi_acoes:{pt:'Ações Recomendadas',en:'Recommended Actions',es:'Acciones Recomendadas',zh:'推荐行动'},
+    kpi_prio_alta:{pt:'Prioridade Alta',en:'High Priority',es:'Prioridad Alta',zh:'高优先级'},
+    kpi_enderecavel:{pt:'Perdas Endereçáveis',en:'Addressable Losses',es:'Pérdidas Abordables',zh:'可处理损耗'},
+    sub_acoes:{pt:'geradas a partir dos dados',en:'generated from the data',es:'generadas a partir de los datos',zh:'基于数据生成'},
+    sub_prio_imediata:{pt:'requerem ação imediata',en:'require immediate action',es:'requieren acción inmediata',zh:'需立即行动'},
+    sub_enderecavel:{pt:'{pct} do total · {n} SKUs priorizados',en:'{pct} of total · {n} prioritized SKUs',es:'{pct} del total · {n} SKUs priorizados',zh:'占总额 {pct} · {n} 个优先SKU'},
+    plano_hint:{pt:'· {n} ações para o recorte atual',en:'· {n} actions for the current view',es:'· {n} acciones para la vista actual',zh:'· 当前视图 {n} 项行动'},
+    plano_empty:{pt:'Nenhum dado para gerar recomendações com os filtros atuais.',en:'No data to generate recommendations with the current filters.',es:'Sin datos para generar recomendaciones con los filtros actuales.',zh:'当前筛选无数据可生成建议。'},
+    act_foot:{pt:'Perda relacionada',en:'Related loss',es:'Pérdida relacionada',zh:'相关损耗'},
+    act_audit_t:{pt:'Auditar validade: {desc}',en:'Audit expiry: {desc}',es:'Auditar vencimiento: {desc}',zh:'审计有效期：{desc}'},
+    act_audit_d:{pt:'Maior incidência em <b>{filial}</b> ({vlr}). Produto presente em <b>{n}</b> filial(is).',en:'Highest incidence in <b>{filial}</b> ({vlr}). Product present in <b>{n}</b> branch(es).',es:'Mayor incidencia en <b>{filial}</b> ({vlr}). Producto presente en <b>{n}</b> sucursal(es).',zh:'在 <b>{filial}</b> 最严重（{vlr}）。该产品分布于 <b>{n}</b> 家门店。'},
+    act_buy_t:{pt:'Rever parâmetro de compra: {desc}',en:'Review purchase parameter: {desc}',es:'Revisar parámetro de compra: {desc}',zh:'调整采购参数：{desc}'},
+    act_buy_d:{pt:'Vencimento recorrente em <b>{n} meses</b> distintos. Ajustar estoque mín./máx. e ponto de pedido.',en:'Recurring expiry across <b>{n} distinct months</b>. Adjust min/max stock and reorder point.',es:'Vencimiento recurrente en <b>{n} meses</b> distintos. Ajustar stock mín./máx. y punto de pedido.',zh:'在 <b>{n} 个月</b> 反复过期。调整最小/最大库存与再订货点。'},
+    act_contain_t:{pt:'Plano de contenção: {filial}',en:'Containment plan: {filial}',es:'Plan de contención: {filial}',zh:'管控计划：{filial}'},
+    act_contain_d:{pt:'Concentra <b>{pct}</b> das perdas. Reforçar rotina de PEPS e conferência de validade na ponta.',en:'Accounts for <b>{pct}</b> of losses. Reinforce FEFO routine and expiry checks at the store.',es:'Concentra <b>{pct}</b> de las pérdidas. Reforzar rutina FEFO y control de vencimiento en tienda.',zh:'占损耗的 <b>{pct}</b>。加强先到期先出（FEFO）流程与门店有效期核查。'},
+    act_nego_t:{pt:'Renegociar troca: {fab}',en:'Renegotiate returns: {fab}',es:'Renegociar canje: {fab}',zh:'重新协商退换：{fab}'},
+    act_nego_d:{pt:'Responde por <b>{pct}</b> das perdas. Avaliar acordo comercial de troca de itens próximos ao vencimento.',en:'Responsible for <b>{pct}</b> of losses. Evaluate a returns agreement for near-expiry items.',es:'Responsable de <b>{pct}</b> de las pérdidas. Evaluar acuerdo de canje de ítems próximos a vencer.',zh:'占损耗的 <b>{pct}</b>。评估临期商品的退换商业协议。'},
+    act_giro_t:{pt:'Revisar giro: linha {linha}',en:'Review turnover: {linha} category',es:'Revisar rotación: línea {linha}',zh:'优化周转：{linha} 品类'},
+    act_giro_d:{pt:'Linha de maior perda (<b>{pct}</b>). Reavaliar exposição, ações promocionais e curva ABC.',en:'Highest-loss category (<b>{pct}</b>). Reassess shelf exposure, promotions and ABC curve.',es:'Línea de mayor pérdida (<b>{pct}</b>). Reevaluar exhibición, promociones y curva ABC.',zh:'损耗最高品类（<b>{pct}</b>）。重新评估陈列、促销与 ABC 分析。'},
+    act_avaria_t:{pt:'Investigar avarias',en:'Investigate damages',es:'Investigar daños',zh:'调查损坏'},
+    act_avaria_d:{pt:'Perdas por avaria somam <b>{vlr}</b> ({pct}). Revisar manuseio, transporte e armazenagem.',en:'Damage losses total <b>{vlr}</b> ({pct}). Review handling, transport and storage.',es:'Las pérdidas por daño suman <b>{vlr}</b> ({pct}). Revisar manipulación, transporte y almacenamiento.',zh:'损坏损耗合计 <b>{vlr}</b>（{pct}）。检查搬运、运输与仓储。'},
+
+    export_title:{pt:'Exportar Relatório',en:'Export Report',es:'Exportar Informe',zh:'导出报告'},
+    export_sub:{pt:'Baseado nos filtros aplicados',en:'Based on the applied filters',es:'Basado en los filtros aplicados',zh:'基于已应用的筛选'},
+    export_csv_h:{pt:'Exportar CSV',en:'Export CSV',es:'Exportar CSV',zh:'导出 CSV'},
+    export_csv_p:{pt:'Baixa os registros filtrados em formato CSV.',en:'Downloads the filtered records as CSV.',es:'Descarga los registros filtrados en formato CSV.',zh:'以 CSV 格式下载已筛选记录。'},
+    export_copy_h:{pt:'Copiar Resumo',en:'Copy Summary',es:'Copiar Resumen',zh:'复制摘要'},
+    export_copy_p:{pt:'Copia os KPIs principais para a área de transferência.',en:'Copies the key KPIs to the clipboard.',es:'Copia los KPIs principales al portapapeles.',zh:'将主要 KPI 复制到剪贴板。'},
+    md_perda_total:{pt:'Perda Total',en:'Total Loss',es:'Pérdida Total',zh:'总损耗'},
+    md_unidades:{pt:'Unidades',en:'Units',es:'Unidades',zh:'单位'},
+    md_media_filial:{pt:'Média / Filial',en:'Avg / Branch',es:'Media / Sucursal',zh:'每门店均值'},
+    md_skus:{pt:'SKUs Únicos',en:'Unique SKUs',es:'SKUs Únicos',zh:'独立SKU'},
+    md_valor_filial:{pt:'Valor por Filial',en:'Value by Branch',es:'Valor por Sucursal',zh:'各门店金额'},
+    md_evol:{pt:'Evolução Mensal',en:'Monthly Evolution',es:'Evolución Mensual',zh:'每月趋势'},
+    md_por_linha:{pt:'Por Linha',en:'By Category',es:'Por Línea',zh:'按品类'},
+    md_por_filial:{pt:'Por Filial',en:'By Branch',es:'Por Sucursal',zh:'按门店'},
+    md_ocorrencias:{pt:'Ocorrências ({n})',en:'Occurrences ({n})',es:'Ocurrencias ({n})',zh:'记录（{n}）'},
+    md_prod_criticos:{pt:'Produtos Críticos',en:'Critical Products',es:'Productos Críticos',zh:'关键产品'},
+    md_top10:{pt:'Top 10 Produtos Críticos',en:'Top 10 Critical Products',es:'Top 10 Productos Críticos',zh:'前10关键产品'},
+    md_th_filial:{pt:'Filial',en:'Branch',es:'Sucursal',zh:'门店'},
+    md_th_periodo:{pt:'Período',en:'Period',es:'Período',zh:'周期'},
+    md_th_natureza:{pt:'Natureza',en:'Type',es:'Naturaleza',zh:'类型'},
+    md_th_qtd:{pt:'Qtd',en:'Qty',es:'Cant',zh:'数量'},
+    md_th_valor:{pt:'Valor',en:'Value',es:'Valor',zh:'金额'},
+    md_th_cod:{pt:'Código',en:'Code',es:'Código',zh:'编码'},
+    md_th_prod:{pt:'Produto',en:'Product',es:'Producto',zh:'产品'},
+    md_th_linha:{pt:'Linha',en:'Category',es:'Línea',zh:'品类'},
+    md_prod_sub:{pt:'Código {cod} · Fabricante {fab}',en:'Code {cod} · Manufacturer {fab}',es:'Código {cod} · Fabricante {fab}',zh:'编码 {cod} · 制造商 {fab}'},
+    md_fab_sub:{pt:'{skus} SKUs · {pct} do total filtrado',en:'{skus} SKUs · {pct} of filtered total',es:'{skus} SKUs · {pct} del total filtrado',zh:'{skus} 个SKU · 占筛选总额 {pct}'},
+    md_filial_empty:{pt:'Nenhum registro para os filtros atuais nesta filial.',en:'No records for the current filters in this branch.',es:'Sin registros para los filtros actuales en esta sucursal.',zh:'该门店在当前筛选下无记录。'},
+
+    toast_filtros:{pt:'Filtros limpos.',en:'Filters cleared.',es:'Filtros limpiados.',zh:'已清除筛选。'},
+    toast_csv:{pt:'CSV exportado · {n} registros.',en:'CSV exported · {n} records.',es:'CSV exportado · {n} registros.',zh:'已导出 CSV · {n} 条记录。'},
+    toast_nada:{pt:'Nada para exportar com os filtros atuais.',en:'Nothing to export with the current filters.',es:'Nada para exportar con los filtros actuales.',zh:'当前筛选无可导出内容。'},
+    toast_resumo:{pt:'Resumo copiado para a área de transferência.',en:'Summary copied to clipboard.',es:'Resumen copiado al portapapeles.',zh:'摘要已复制到剪贴板。'},
+    loading_init:{pt:'Inicializando SAPP…',en:'Initializing SAPP…',es:'Inicializando SAPP…',zh:'正在初始化 SAPP…'},
+
+    wel_badge:{pt:'Demonstração de Portfólio',en:'Portfolio Demonstration',es:'Demostración de Portafolio',zh:'作品集演示'},
+    wel_title:{pt:'Bem-vindo ao sistema de Prevenção de Perdas',en:'Welcome to the Loss Prevention system',es:'Bienvenido al sistema de Prevención de Pérdidas',zh:'欢迎使用损耗防控系统'},
+    wel_desc:{pt:'Este ambiente é uma demonstração com dados fictícios, criado exclusivamente para fins de portfólio e apresentação.',en:'This environment is a demonstration with fictional data, created exclusively for portfolio and presentation purposes.',es:'Este entorno es una demostración con datos ficticios, creado exclusivamente con fines de portafolio y presentación.',zh:'本环境为使用虚构数据的演示，仅用于作品集与展示目的。'},
+    wel_btn:{pt:'Entendi, continuar',en:'Got it, continue',es:'Entendido, continuar',zh:'明白了，继续'},
+    wel_lang:{pt:'Idioma / Language',en:'Language / Idioma',es:'Idioma / Language',zh:'语言 / Language'},
+
+    intro_badge:{pt:'Sistema real em produção · demonstração pública',en:'Real system in production · public demonstration',es:'Sistema real en producción · demostración pública',zh:'真实生产系统 · 公开演示'},
+    intro_sub:{pt:'Sistema de Auditoria e Prevenção de Perdas',en:'Audit and Loss Prevention System',es:'Sistema de Auditoría y Prevención de Pérdidas',zh:'审计与损耗防控系统'},
+    intro_lead:{pt:'Plataforma de <b>BI para prevenção de perdas por vencimento</b> em redes de farmácia. Esta é uma versão demonstrativa, em produção numa rede regional, aqui apresentada com <b>dados fictícios</b>.',en:'A <b>BI platform for preventing expiry losses</b> in pharmacy chains. This is a demonstration version, in production at a regional chain, shown here with <b>fictional data</b>.',es:'Plataforma de <b>BI para la prevención de pérdidas por vencimiento</b> en cadenas de farmacia. Esta es una versión demostrativa, en producción en una cadena regional, presentada aquí con <b>datos ficticios</b>.',zh:'面向连锁药店的<b>过期损耗防控 BI 平台</b>。这是演示版本，已在某区域连锁中投入使用，此处以<b>虚构数据</b>展示。'},
+    intro_p_t:{pt:'O problema',en:'The problem',es:'El problema',zh:'问题'},
+    intro_p_d:{pt:'Medicamento vencido é perda direta de margem. Sem visibilidade, a rede não sabe <i>onde</i>, <i>o quê</i> nem <i>quanto</i> está perdendo.',en:'Expired medicine is a direct margin loss. Without visibility, the chain does not know <i>where</i>, <i>what</i> or <i>how much</i> it is losing.',es:'El medicamento vencido es pérdida directa de margen. Sin visibilidad, la cadena no sabe <i>dónde</i>, <i>qué</i> ni <i>cuánto</i> está perdiendo.',zh:'过期药品直接侵蚀利润。缺乏可视性时，连锁无法得知<i>在哪</i>、<i>是什么</i>、<i>损失多少</i>。'},
+    intro_s_t:{pt:'A solução',en:'The solution',es:'La solución',zh:'方案'},
+    intro_s_d:{pt:'Consolida as perdas por produto, fabricante, filial e período — com insights e <b>plano de ação automático</b> para o time de prevenção.',en:'Consolidates losses by product, manufacturer, branch and period — with insights and an <b>automatic action plan</b> for the prevention team.',es:'Consolida las pérdidas por producto, fabricante, sucursal y período — con insights y un <b>plan de acción automático</b> para el equipo de prevención.',zh:'按产品、制造商、门店与周期汇总损耗，并为防控团队提供洞察与<b>自动行动计划</b>。'},
+    intro_i_t:{pt:'O impacto',en:'The impact',es:'El impacto',zh:'成效'},
+    intro_i_d:{pt:'Transforma dado bruto em decisão: prioriza o que auditar, embasa renegociação com fornecedores e reduz a perda recorrente.',en:'Turns raw data into decisions: prioritizes what to audit, supports supplier renegotiation and reduces recurring loss.',es:'Convierte datos en decisiones: prioriza qué auditar, respalda la renegociación con proveedores y reduce la pérdida recurrente.',zh:'将原始数据转化为决策：确定审计优先级、支撑与供应商的重新谈判并降低重复损耗。'},
+    intro_go:{pt:'Explorar o dashboard',en:'Explore the dashboard',es:'Explorar el panel',zh:'进入仪表盘'},
+    intro_foot:{pt:'Desenvolvido por <b>Ryckelmy Fernandes</b> · 2025 · dados 100% fictícios (Rede FarmaVita)',en:'Built by <b>Ryckelmy Fernandes</b> · 2025 · 100% fictional data (FarmaVita network)',es:'Desarrollado por <b>Ryckelmy Fernandes</b> · 2025 · datos 100% ficticios (Red FarmaVita)',zh:'由 <b>Ryckelmy Fernandes</b> 开发 · 2025 · 100% 虚构数据（FarmaVita 连锁）'}
+  };
+
+  function t(key, params){
+    let s = (I18N[key] && (I18N[key][LANG] || I18N[key].pt)) || key;
+    if(params) for(const k in params) s = s.split('{'+k+'}').join(params[k]);
+    return s;
+  }
+
+  const LINHA_CORES = {
+    'ÉTICOS': '#3b82f6',
+    'GENÉRICOS': '#10b981',
+    'SIMILAR': '#8b5cf6',
+    'OTC': '#f59e0b',
+    'HPC': '#ec4899',
+    'CONVENIÊNCIA': '#f97316'
+  };
+  const NAT_CORES = { 'VENCIDO':'#ef4444', 'AVARIADO':'#f59e0b', 'RESGATE':'#3b82f6' };
+
+  const FILIAIS = [
+    "LOJA 01 - BELO HORIZONTE",
+    "LOJA 02 - CONTAGEM",
+    "LOJA 03 - BETIM",
+    "LOJA 04 - NOVA LIMA",
+    "LOJA 05 - SANTA LUZIA",
+    "LOJA 06 - RIBEIRÃO DAS NEVES"
+  ];
+  const PERIODOS = ["JAN/2025","FEV/2025","MAR/2025","ABR/2025","MAI/2025","JUN/2025"];
+
+  /* ---- Catálogo fictício de produtos (30 SKUs) ---- */
+  const PRODUTOS_BASE = [
+    // ÉTICOS
+    {cod:"1001", desc:"LOSARTANA POTÁSSICA 50MG CX 30 CP",   fab:"BIOFARMA",  linha:"ÉTICOS",        preco:42},
+    {cod:"1002", desc:"ATORVASTATINA CÁLCICA 20MG CX 30 CP", fab:"PHARMALAB", linha:"ÉTICOS",        preco:68},
+    {cod:"1003", desc:"ROSUVASTATINA CÁLCICA 10MG CX 30 CP", fab:"MEDVITA",   linha:"ÉTICOS",        preco:95},
+    {cod:"1004", desc:"ENALAPRIL MALEATO 10MG CX 30 CP",     fab:"LABORGEN",  linha:"ÉTICOS",        preco:35},
+    {cod:"1005", desc:"CLOPIDOGREL 75MG CX 28 CP",           fab:"NOVAMED",   linha:"ÉTICOS",        preco:120},
+    {cod:"1006", desc:"PANTOPRAZOL SÓDICO 40MG CX 28 CP",    fab:"CLINIPHAR", linha:"ÉTICOS",        preco:55},
+    {cod:"1007", desc:"LEVOTIROXINA SÓDICA 50MCG CX 30 CP",  fab:"VITALPHAR", linha:"ÉTICOS",        preco:48},
+    {cod:"1008", desc:"SINVASTATINA 40MG CX 30 CP",          fab:"PHARMALAB", linha:"ÉTICOS",        preco:38},
+    {cod:"1009", desc:"ANLODIPINO BESILATO 5MG CX 30 CP",    fab:"BIOFARMA",  linha:"ÉTICOS",        preco:32},
+    {cod:"1010", desc:"GLIBENCLAMIDA 5MG CX 30 CP",          fab:"GENFARMA",  linha:"ÉTICOS",        preco:28},
+    {cod:"1011", desc:"CARVEDILOL 25MG CX 30 CP",            fab:"MEDVITA",   linha:"ÉTICOS",        preco:62},
+    {cod:"1012", desc:"ESCITALOPRAM OXALATO 10MG CX 30 CP",  fab:"NOVAMED",   linha:"ÉTICOS",        preco:88},
+    // GENÉRICOS
+    {cod:"2001", desc:"METFORMINA CLORIDRATO 850MG CX 30 CP",fab:"GENFARMA",  linha:"GENÉRICOS",     preco:22},
+    {cod:"2002", desc:"OMEPRAZOL 20MG CX 28 CP",             fab:"LABORGEN",  linha:"GENÉRICOS",     preco:18},
+    {cod:"2003", desc:"DIPIRONA SÓDICA 500MG CX 10 CP",      fab:"GENFARMA",  linha:"GENÉRICOS",     preco:12},
+    {cod:"2004", desc:"AMOXICILINA 500MG CX 21 CP",          fab:"CLINIPHAR", linha:"GENÉRICOS",     preco:34},
+    {cod:"2005", desc:"IBUPROFENO 600MG CX 20 CP",           fab:"BIOFARMA",  linha:"GENÉRICOS",     preco:24},
+    {cod:"2006", desc:"AZITROMICINA 500MG CX 5 CP",          fab:"MEDVITA",   linha:"GENÉRICOS",     preco:45},
+    {cod:"2007", desc:"CAPTOPRIL 25MG CX 30 CP",             fab:"GENFARMA",  linha:"GENÉRICOS",     preco:14},
+    // SIMILAR
+    {cod:"3001", desc:"PARACETAMOL 750MG CX 20 CP",          fab:"VITALPHAR", linha:"SIMILAR",       preco:16},
+    {cod:"3002", desc:"NIMESULIDA 100MG CX 12 CP",           fab:"LABORGEN",  linha:"SIMILAR",       preco:14},
+    {cod:"3003", desc:"CETOPROFENO 100MG CX 20 CP",          fab:"CLINIPHAR", linha:"SIMILAR",       preco:28},
+    {cod:"3004", desc:"LORATADINA 10MG CX 12 CP",            fab:"NOVAMED",   linha:"SIMILAR",       preco:19},
+    {cod:"3005", desc:"BROMOPRIDA 10MG CX 20 CP",            fab:"VITALPHAR", linha:"SIMILAR",       preco:21},
+    // OTC
+    {cod:"4001", desc:"VITAMINA C 1G EFERVESCENTE TB 10 CP", fab:"PHARMALAB", linha:"OTC",           preco:18},
+    {cod:"4002", desc:"DIPIRONA GOTAS 500MG/ML FR 20ML",     fab:"BIOFARMA",  linha:"OTC",           preco:15},
+    {cod:"4003", desc:"POLIVITAMÍNICO A-Z CX 60 CP",         fab:"MEDVITA",   linha:"OTC",           preco:42},
+    // HPC
+    {cod:"5001", desc:"PROTETOR SOLAR FPS50 120ML",          fab:"VITALPHAR", linha:"HPC",           preco:58},
+    {cod:"5002", desc:"SHAMPOO ANTICASPA 400ML",             fab:"CLINIPHAR", linha:"HPC",           preco:32},
+    // CONVENIÊNCIA
+    {cod:"6001", desc:"FRALDA GERIÁTRICA TAM G PCT 8UN",     fab:"NOVAMED",   linha:"CONVENIÊNCIA",  preco:38}
+  ];
+
+  /* ---- Gerador determinístico (seeded) — mesma base em todo carregamento ---- */
+  function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+  function gerarDatabase(){
+    const rng = mulberry32(20250420);
+    const pick = (arr) => arr[Math.floor(rng()*arr.length)];
+    const weighted = (entries) => { // entries: [[item, peso], ...]
+      const total = entries.reduce((s,e)=>s+e[1],0); let r = rng()*total;
+      for(const [item,w] of entries){ if((r-=w) <= 0) return item; } return entries[0][0];
+    };
+
+    const filialPesos = [
+      [FILIAIS[0],1.0],[FILIAIS[1],1.8],[FILIAIS[2],0.9],
+      [FILIAIS[3],0.7],[FILIAIS[4],1.7],[FILIAIS[5],0.9]
+    ];
+    const periodoPesos = [
+      ["JAN/2025",0.6],["FEV/2025",0.7],["MAR/2025",1.0],
+      ["ABR/2025",1.6],["MAI/2025",1.7],["JUN/2025",1.1]
+    ];
+    const natPesos = [["VENCIDO",0.75],["AVARIADO",0.15],["RESGATE",0.10]];
+    const linhaPeso = {'ÉTICOS':1.5,'GENÉRICOS':1.2,'SIMILAR':0.9,'OTC':0.7,'HPC':0.6,'CONVENIÊNCIA':0.4};
+    const prodPesos = PRODUTOS_BASE.map(p => [p, linhaPeso[p.linha]]);
+
+    const db = [];
+    const N = 300;
+    for(let i=0;i<N;i++){
+      const p = weighted(prodPesos);
+      const filial = weighted(filialPesos);
+      const periodo = weighted(periodoPesos);
+      const nat = weighted(natPesos);
+      const [mes, ano] = periodo.split('/');
+      // quantidade: itens caros saem em menor volume
+      const baseQtd = p.preco > 60 ? 4 : (p.preco > 30 ? 7 : 11);
+      let qtd = 1 + Math.floor(rng()*baseQtd);
+      // valor base com variação +-15% sobre preço unitário
+      let vlr = p.preco * qtd * (0.85 + rng()*0.30);
+      db.push({
+        cod: p.cod, desc: p.desc, fab: p.fab, linha: p.linha,
+        nat, filial, mes, ano, periodo,
+        vlr, qtd
+      });
+    }
+    // Normaliza para um total realista (~R$ 102k) e aplica clamp 15..890
+    const bruto = db.reduce((s,r)=>s+r.vlr, 0);
+    const fator = 102000 / bruto;
+    db.forEach(r=>{ r.vlr = Math.min(890, Math.max(15, Math.round(r.vlr*fator*100)/100)); });
+    return db;
+  }
+
+  const DATABASE = gerarDatabase();
+
+  /* =======================================================================
+     ESTADO GLOBAL
+     ======================================================================= */
+  let filtered = [...DATABASE];
+  let activeTab = 'tab-dash';
+  const charts = {};
+  let prodSort = { k:'vlr', dir:-1 };
+  let labSort  = { k:'vlr', dir:-1 };
+
+  /* =======================================================================
+     HELPERS
+     ======================================================================= */
+  function formatarMoeda(v){ return 'R$ ' + (v||0).toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+  function formatarNum(v){ return (v||0).toLocaleString('pt-BR'); }
+  function pct(part, total){ return total>0 ? (part/total*100) : 0; }
+  function fmtPct(part, total){ return pct(part,total).toFixed(1).replace('.',',') + '%'; }
+
+  function ordenarPeriodos(periodos){
+    return [...periodos].sort((a,b)=>{
+      const [mA,aA]=a.split('/'); const [mB,aB]=b.split('/');
+      if(aA!==aB) return parseInt(aA)-parseInt(aB);
+      return MONTH_ORDER.indexOf(mA)-MONTH_ORDER.indexOf(mB);
+    });
+  }
+  function ordenarMeses(meses){
+    return [...meses].sort((a,b)=>MONTH_ORDER.indexOf(a)-MONTH_ORDER.indexOf(b));
+  }
+
+  function somaVlr(arr){ return arr.reduce((s,r)=>s+r.vlr,0); }
+  function somaQtd(arr){ return arr.reduce((s,r)=>s+r.qtd,0); }
+
+  function agruparSoma(arr, keyFn){
+    const m = {};
+    arr.forEach(r=>{ const k=keyFn(r); m[k]=(m[k]||0)+r.vlr; });
+    return m;
+  }
+
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    document.getElementById('toastMsg').textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 3200);
+  }
+  function showLoading(msg){ document.getElementById('loadingMsg').textContent = msg||'Processando…'; document.getElementById('loading').classList.add('show'); }
+  function hideLoading(){ document.getElementById('loading').classList.remove('show'); }
+
+  /* =======================================================================
+     INICIALIZAÇÃO
+     ======================================================================= */
+  function inicializarSistema(){
+    // tema salvo
+    const tema = localStorage.getItem('sapp-tema') || 'dark';
+    document.documentElement.setAttribute('data-theme', tema);
+    atualizarIconeTema();
+
+    construirSeletoresIdioma();
+    applyI18n();            // textos estáticos + filtros + comparativo
+    applyChartTheme();
+    processar();
+    setTimeout(()=>{ hideLoading(); abrirBemVindo(); }, 350);
+  }
+
+  /* ---- População de filtros (rótulos traduzidos, preserva seleção) ---- */
+  function popularFiltros(){
+    const set = (id, arr, allKey, labelFn) => {
+      const sel = document.getElementById(id); const cur = sel.value;
+      sel.innerHTML = `<option value="">${t(allKey)}</option>` + arr.map(v=>`<option value="${v}">${labelFn?labelFn(v):v}</option>`).join('');
+      sel.value = cur;
+    };
+    set('fPeriodo', ordenarPeriodos(PERIODOS), 'f_period_all');
+    set('fFilial', FILIAIS, 'f_filial_all');
+    set('fLinha', Object.keys(LINHA_CORES), 'f_linha_all');
+    set('fNat', Object.keys(NAT_CORES), 'f_nat_all', natLabel);
+    set('fFab', [...new Set(PRODUTOS_BASE.map(p=>p.fab))].sort(), 'f_fab_all');
+  }
+  function popularComparativo(){
+    const a=document.getElementById('compA'), b=document.getElementById('compB');
+    const ca=a.value, cb=b.value;
+    const opts = `
+      <optgroup label="${t('comp_grp_filiais')}">${FILIAIS.map(f=>`<option value="filial::${f}">${f}</option>`).join('')}</optgroup>
+      <optgroup label="${t('comp_grp_periodos')}">${ordenarPeriodos(PERIODOS).map(p=>`<option value="periodo::${p}">${t('comp_periodo',{p})}</option>`).join('')}</optgroup>`;
+    a.innerHTML=opts; b.innerHTML=opts;
+    a.value = ca || 'filial::'+FILIAIS[1];
+    b.value = cb || 'filial::'+FILIAIS[4];
+  }
+
+  /* ---- Seletores de idioma (top bar + boas-vindas) ---- */
+  function construirSeletoresIdioma(){
+    const html = Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+    document.querySelectorAll('.lang-select').forEach(s=>{ s.innerHTML = html; s.value = LANG; });
+  }
+
+  /* ---- Aplica idioma em toda a interface ---- */
+  function applyI18n(){
+    document.documentElement.lang = LANG==='pt' ? 'pt-BR' : (LANG==='zh' ? 'zh-CN' : LANG);
+    document.querySelectorAll('[data-i18n]').forEach(el=> el.textContent = t(el.dataset.i18n));
+    document.querySelectorAll('[data-i18n-html]').forEach(el=> el.innerHTML = t(el.dataset.i18nHtml));
+    document.querySelectorAll('[data-i18n-ph]').forEach(el=> el.setAttribute('placeholder', t(el.dataset.i18nPh)));
+    document.querySelectorAll('[data-i18n-title]').forEach(el=> el.setAttribute('title', t(el.dataset.i18nTitle)));
+    const tt = TAB_TITLES[activeTab];
+    if(tt) document.getElementById('pageTitle').innerHTML = `<i class="fa-solid ${tt[0]}"></i> <span>${t(tt[1])}</span>`;
+    popularFiltros(); popularComparativo();
+    document.querySelectorAll('.lang-select').forEach(s=> s.value = LANG);
+  }
+  function setLang(l){
+    if(!LANGS[l]) return;
+    LANG = l; localStorage.setItem('sapp-lang', l);
+    applyI18n();
+    renderActive();
+    if(activeTab==='tab-comparativo' && document.getElementById('chartCompRadar')) atualizarComparativo();
+  }
+
+  /* ---- Modal de boas-vindas ---- */
+  function abrirBemVindo(){ document.getElementById('bemvindo').classList.add('open'); document.body.style.overflow='hidden'; toggleSidebar(false); }
+  function fecharBemVindo(){
+    const m = document.getElementById('bemvindo');
+    if(!m.classList.contains('open')) return;
+    m.classList.add('closing');
+    setTimeout(()=>{ m.classList.remove('open','closing'); document.body.style.overflow=''; }, 320);
+  }
+
+  /* ---- Intro "Sobre" (sob demanda) ---- */
+  function abrirIntro(){ document.getElementById('intro').classList.add('open'); document.body.style.overflow='hidden'; toggleSidebar(false); }
+  function fecharIntro(){ document.getElementById('intro').classList.remove('open'); document.body.style.overflow=''; }
+
+  /* =======================================================================
+     FILTRAGEM
+     ======================================================================= */
+  function processar(){
+    const fp = document.getElementById('fPeriodo').value;
+    const fb = document.getElementById('fBusca').value.trim().toLowerCase();
+    const ff = document.getElementById('fFilial').value;
+    const fl = document.getElementById('fLinha').value;
+    const fn = document.getElementById('fNat').value;
+    const fabv = document.getElementById('fFab').value;
+
+    filtered = DATABASE.filter(r=>{
+      if(fp && r.periodo!==fp) return false;
+      if(ff && r.filial!==ff) return false;
+      if(fl && r.linha!==fl) return false;
+      if(fn && r.nat!==fn) return false;
+      if(fabv && r.fab!==fabv) return false;
+      if(fb && !(r.desc.toLowerCase().includes(fb) || r.cod.includes(fb))) return false;
+      return true;
+    });
+
+    renderActive();
+  }
+
+  function renderActive(){
+    if(activeTab==='tab-dash')   atualizarDashboard();
+    else if(activeTab==='tab-plano') atualizarPlano();
+    else if(activeTab==='tab-prods') atualizarProdutos();
+    else if(activeTab==='tab-labs')  atualizarFabricantes();
+    else if(activeTab==='tab-lojas') atualizarFiliais();
+    // comparativo é sob demanda
+  }
+
+  function resetFiltros(){
+    ['fPeriodo','fFilial','fLinha','fNat','fFab'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('fBusca').value='';
+    processar();
+    showToast(t('toast_filtros'));
+  }
+
+  /* =======================================================================
+     TABS
+     ======================================================================= */
+  const TAB_TITLES = {
+    'tab-dash':['fa-gauge-high','title_dash'],
+    'tab-plano':['fa-list-check','title_plano'],
+    'tab-prods':['fa-pills','title_prods'],
+    'tab-labs':['fa-industry','title_labs'],
+    'tab-lojas':['fa-store','title_lojas'],
+    'tab-comparativo':['fa-scale-balanced','title_comp']
+  };
+  function switchTab(id){
+    activeTab = id;
+    document.querySelectorAll('.tab-content').forEach(s=>s.classList.toggle('active', s.id===id));
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.tab===id));
+    const [ico,key] = TAB_TITLES[id];
+    document.getElementById('pageTitle').innerHTML = `<i class="fa-solid ${ico}"></i> <span>${t(key)}</span>`;
+    // esconde a barra de filtros no comparativo (recorte próprio)
+    document.getElementById('filtersBar').style.display = (id==='tab-comparativo') ? 'none' : 'flex';
+    renderActive();
+    toggleSidebar(false);
+  }
+
+  /* =======================================================================
+     DASHBOARD
+     ======================================================================= */
+  function atualizarDashboard(){
+    const data = filtered;
+    const total = somaVlr(data);
+    const skus = new Set(data.map(r=>r.cod)).size;
+
+    // por mês
+    const porMes = agruparSoma(data, r=>r.mes);
+    const mesesOrd = ordenarMeses(Object.keys(porMes));
+    let mesCritico = '—', mesCriticoVlr = 0;
+    mesesOrd.forEach(m=>{ if(porMes[m] > mesCriticoVlr){ mesCriticoVlr=porMes[m]; mesCritico=m; } });
+
+    // Tendência mês-a-mês (último vs. penúltimo mês com dados)
+    const skusMes = {};
+    data.forEach(r=>{ (skusMes[r.mes] = skusMes[r.mes] || new Set()).add(r.cod); });
+    const trendMoM = (valFn)=>{
+      if(mesesOrd.length < 2) return null;
+      const a = valFn(mesesOrd[mesesOrd.length-1]);
+      const b = valFn(mesesOrd[mesesOrd.length-2]);
+      if(!isFinite(b) || b===0) return null;
+      return (a-b)/b*100;
+    };
+    const trendTotal = trendMoM(m=>porMes[m]||0);
+    const trendMedia = trendMoM(m=>(porMes[m]||0)/(skusMes[m]?skusMes[m].size:1));
+
+    // por filial
+    const porFilial = agruparSoma(data, r=>r.filial);
+    let filialCritica='—', filialCriticaVlr=0;
+    Object.entries(porFilial).forEach(([f,v])=>{ if(v>filialCriticaVlr){ filialCriticaVlr=v; filialCritica=f; } });
+
+    // por produto (agregado)
+    const porProd = {};
+    data.forEach(r=>{ porProd[r.cod] = porProd[r.cod] || {desc:r.desc, vlr:0, filiais:new Set()}; porProd[r.cod].vlr+=r.vlr; porProd[r.cod].filiais.add(r.filial); });
+    const prodArr = Object.entries(porProd).map(([cod,o])=>({cod, ...o})).sort((a,b)=>b.vlr-a.vlr);
+
+    const top10vlr = prodArr.slice(0,10).reduce((s,p)=>s+p.vlr,0);
+    const top5vlr  = prodArr.slice(0,5).reduce((s,p)=>s+p.vlr,0);
+    const mediaSku = skus>0 ? total/skus : 0;
+    const alertas = prodArr.filter(p=>p.vlr>500).length;
+
+    // KPI Row 1
+    document.getElementById('kpiRow1').innerHTML = `
+      ${kpiCard(t('kpi_perda_total'), {num:total, fmt:'money'}, trendTotal!=null?t('sub_vs_prev'):t('sub_registros',{n:formatarNum(data.length)}), 'fa-sack-dollar', '--vermelho', {pct:trendTotal, goodWhenDown:true})}
+      ${kpiCard(t('kpi_skus'), {num:skus, fmt:'int'}, t('sub_unidades',{n:formatarNum(somaQtd(data))}), 'fa-barcode', '--azul')}
+      ${kpiCard(t('kpi_mes_critico'), mesCritico==='—'?'—':mesFull(mesCritico), mesCriticoVlr?formatarMoeda(mesCriticoVlr):t('sub_sem_dados'), 'fa-calendar-xmark', '--amarelo')}
+      ${kpiCard(t('kpi_filial_critica'), filialCritica.split(' - ')[0]||'—', filialCritica.split(' - ')[1]||t('sub_sem_dados'), 'fa-store-slash', '--roxo')}
+    `;
+    // KPI Row 2
+    document.getElementById('kpiRow2').innerHTML = `
+      ${kpiCard(t('kpi_media_sku'), {num:mediaSku, fmt:'money'}, trendMedia!=null?t('sub_vs_prev'):t('sub_media_prod'), 'fa-divide', '--verde', {pct:trendMedia, goodWhenDown:true})}
+      ${kpiCard(t('kpi_conc_top10'), {num:pct(top10vlr,total), fmt:'pct'}, t('sub_top10'), 'fa-layer-group', '--laranja')}
+      ${kpiCard(t('kpi_alertas'), {num:alertas, fmt:'int'}, t('sub_alertas'), 'fa-triangle-exclamation', '--vermelho')}
+      ${kpiCard(t('kpi_impacto_top5'), {num:pct(top5vlr,total), fmt:'pct'}, t('sub_top5'), 'fa-bolt', '--azul')}
+    `;
+    animateKpis(document.getElementById('tab-dash'));
+
+    desenharGraficos(data, mesesOrd, porMes, porFilial, prodArr);
+    gerarInsights(data, total, prodArr, porMes, mesCritico, mesCriticoVlr, porFilial, filialCritica, filialCriticaVlr);
+  }
+
+  function kpiCard(label, value, sub, icon, accent, trend){
+    let valHtml;
+    if(value && typeof value==='object'){
+      valHtml = `<div class="kpi-value" data-num="${value.num}" data-fmt="${value.fmt}">${fmtKpi(0, value.fmt)}</div>`;
+    } else {
+      valHtml = `<div class="kpi-value">${value}</div>`;
+    }
+    let tHtml = '';
+    if(trend && trend.pct!=null && isFinite(trend.pct)){
+      const up = trend.pct >= 0;
+      const good = trend.goodWhenDown ? !up : up;
+      tHtml = `<span class="kpi-trend ${good?'tg':'tb'}" title="Variação vs. mês anterior"><i class="fa-solid ${up?'fa-arrow-up':'fa-arrow-down'}"></i>${Math.abs(trend.pct).toFixed(1).replace('.',',')}%</span>`;
+    }
+    return `<div class="card kpi" style="--accent:var(${accent})">
+      <div class="kpi-head">
+        <span class="kpi-label">${label}</span>
+        <span class="kpi-icon"><i class="fa-solid ${icon}"></i></span>
+      </div>
+      ${valHtml}
+      <div class="kpi-sub">${tHtml}${sub}</div>
+    </div>`;
+  }
+  function fmtKpi(n, fmt){
+    if(fmt==='money') return formatarMoeda(n);
+    if(fmt==='pct') return n.toFixed(1).replace('.',',')+'%';
+    return formatarNum(Math.round(n));
+  }
+  function animateKpis(container){
+    const els = (container||document).querySelectorAll('.kpi-value[data-num]');
+    els.forEach(el=>{
+      const target = parseFloat(el.dataset.num), fmt = el.dataset.fmt;
+      if(!isFinite(target)){ el.textContent = fmtKpi(0, fmt); return; }
+      const dur = 850, start = performance.now();
+      (function step(now){
+        const t = Math.min(1, (now-start)/dur);
+        const eased = 1 - Math.pow(1-t, 3);
+        el.textContent = fmtKpi(target*eased, fmt);
+        if(t < 1) requestAnimationFrame(step); else el.textContent = fmtKpi(target, fmt);
+      })(start);
+    });
+  }
+
+  function desenharGraficos(data, mesesOrd, porMes, porFilial, prodArr){
+    // 1) Evolução mensal (linha)
+    mkChart('chartEvolucao', {
+      type:'line',
+      data:{ labels: mesesOrd.map(m=>MES_FULL[m]||m),
+        datasets:[{ label:'Perda (R$)', data: mesesOrd.map(m=>porMes[m]),
+          borderColor:'#3b82f6', backgroundColor:grad('#3b82f6'),
+          fill:true, tension:.35, pointRadius:4, pointBackgroundColor:'#3b82f6', borderWidth:2.5 }] },
+      options: baseOpts({ money:true, legend:false })
+    });
+
+    // 2) Distribuição por linha (doughnut)
+    const porLinha = agruparSoma(data, r=>r.linha);
+    const linhaLbl = Object.keys(porLinha);
+    mkChart('chartLinha', {
+      type:'doughnut',
+      data:{ labels: linhaLbl, datasets:[{ data: linhaLbl.map(l=>porLinha[l]),
+        backgroundColor: linhaLbl.map(l=>LINHA_CORES[l]||'#64748b'), borderColor:'transparent', borderWidth:2, hoverOffset:8 }] },
+      options: baseOpts({ percent:true, legend:true, cutout:'62%' })
+    });
+
+    // 3) Top 10 fabricantes (barra horizontal)
+    const porFab = agruparSoma(data, r=>r.fab);
+    const fabArr = Object.entries(porFab).sort((a,b)=>b[1]-a[1]).slice(0,10);
+    mkChart('chartFab', {
+      type:'bar',
+      data:{ labels: fabArr.map(f=>f[0]), datasets:[{ label:'Perda (R$)', data: fabArr.map(f=>f[1]),
+        backgroundColor:'#8b5cf6', borderRadius:6, maxBarThickness:26 }] },
+      options: baseOpts({ money:true, legend:false, horizontal:true })
+    });
+
+    // 4) Perdas por filial (barra)
+    const filArr = FILIAIS.map(f=>[f, porFilial[f]||0]);
+    mkChart('chartFilial', {
+      type:'bar',
+      data:{ labels: filArr.map(f=>f[0].split(' - ')[0]), datasets:[{ label:'Perda (R$)', data: filArr.map(f=>f[1]),
+        backgroundColor: filArr.map(f=>'#10b981'), borderRadius:8, maxBarThickness:60 }] },
+      options: baseOpts({ money:true, legend:false })
+    });
+  }
+
+  function gerarInsights(data, total, prodArr, porMes, mesCritico, mesCriticoVlr, porFilial, filialCritica, filialCriticaVlr){
+    const el = document.getElementById('insights');
+    if(!data.length){ el.innerHTML = `<div class="card insight"><div class="insight-text">${t('empty_filtros')}</div></div>`; return; }
+    const cards = [];
+    const topP = prodArr[0];
+    if(topP){
+      cards.push(insightCard('⚠️','--vermelho',
+        t('ins_top_prod',{desc:topP.desc, pct:fmtPct(topP.vlr,total), n:topP.filiais.size, total:formatarMoeda(topP.vlr)})));
+    }
+    if(mesCritico!=='—'){
+      cards.push(insightCard('📈','--amarelo',
+        t('ins_mes',{mes:mesFull(mesCritico), vlr:formatarMoeda(mesCriticoVlr), pct:fmtPct(mesCriticoVlr,total)})));
+    }
+    if(filialCritica!=='—'){
+      cards.push(insightCard('🏪','--roxo',
+        t('ins_filial',{filial:filialCritica, pct:fmtPct(filialCriticaVlr,total)})));
+    }
+    // fabricante líder
+    const porFab = agruparSoma(data, r=>r.fab);
+    const topFab = Object.entries(porFab).sort((a,b)=>b[1]-a[1])[0];
+    if(topFab){
+      cards.push(insightCard('🏭','--azul',
+        t('ins_fab',{fab:topFab[0], vlr:formatarMoeda(topFab[1]), pct:fmtPct(topFab[1],total)})));
+    }
+    // natureza vencido
+    const venc = somaVlr(data.filter(r=>r.nat==='VENCIDO'));
+    cards.push(insightCard('🗓️','--laranja',
+      t('ins_venc',{vlr:formatarMoeda(venc), pct:fmtPct(venc,total)})));
+
+    el.innerHTML = cards.join('');
+  }
+  function insightCard(icon, accent, text){
+    return `<div class="card insight" style="--accent:var(${accent})">
+      <div class="insight-icon">${icon}</div>
+      <div class="insight-text">${text}</div></div>`;
+  }
+
+  /* =======================================================================
+     PRODUTOS
+     ======================================================================= */
+  function aggProdutos(arr){
+    const m = {};
+    arr.forEach(r=>{
+      if(!m[r.cod]) m[r.cod] = {cod:r.cod, desc:r.desc, fab:r.fab, linha:r.linha, qtd:0, vlr:0, filiais:new Set(), regs:[]};
+      m[r.cod].qtd += r.qtd; m[r.cod].vlr += r.vlr; m[r.cod].filiais.add(r.filial); m[r.cod].regs.push(r);
+    });
+    return Object.values(m).map(o=>({...o, nfiliais:o.filiais.size}));
+  }
+
+  function sortProd(k){ prodSort.dir = (prodSort.k===k) ? -prodSort.dir : -1; prodSort.k=k; atualizarProdutos(); }
+
+  function atualizarProdutos(){
+    const term = (document.getElementById('prodSearch').value||'').trim().toLowerCase();
+    let rows = aggProdutos(filtered);
+    if(term) rows = rows.filter(r=> r.desc.toLowerCase().includes(term) || r.cod.includes(term) || r.fab.toLowerCase().includes(term));
+    rows.sort((a,b)=>cmp(a,b,prodSort.k)*prodSort.dir);
+
+    document.getElementById('prodCount').textContent = t('prod_count',{n:rows.length, total:formatarMoeda(rows.reduce((s,r)=>s+r.vlr,0))});
+    markSorted('prodTable', prodSort);
+
+    const body = document.getElementById('prodBody');
+    if(!rows.length){ body.innerHTML = emptyRow(8); return; }
+    body.innerHTML = rows.map(r=>`
+      <tr>
+        <td><b>${r.cod}</b></td>
+        <td>${r.desc}</td>
+        <td>${r.fab}</td>
+        <td>${badgeLinha(r.linha)}</td>
+        <td class="num">${formatarNum(r.qtd)}</td>
+        <td class="num"><b>${formatarMoeda(r.vlr)}</b></td>
+        <td class="num">${r.nfiliais}</td>
+        <td><button class="pill-link" onclick="abrirModalProduto('${r.cod}')"><i class="fa-solid fa-eye"></i> ${t('btn_detalhes')}</button></td>
+      </tr>`).join('');
+  }
+
+  /* =======================================================================
+     FABRICANTES
+     ======================================================================= */
+  function aggFabricantes(arr){
+    const m = {};
+    arr.forEach(r=>{
+      if(!m[r.fab]) m[r.fab] = {fab:r.fab, skus:new Set(), qtd:0, vlr:0, filiais:new Set(), regs:[]};
+      m[r.fab].skus.add(r.cod); m[r.fab].qtd+=r.qtd; m[r.fab].vlr+=r.vlr; m[r.fab].filiais.add(r.filial); m[r.fab].regs.push(r);
+    });
+    return Object.values(m).map(o=>({...o, nskus:o.skus.size, nfiliais:o.filiais.size}));
+  }
+  function sortLab(k){ labSort.dir = (labSort.k===k) ? -labSort.dir : -1; labSort.k=k; atualizarFabricantes(); }
+
+  function atualizarFabricantes(){
+    const term = (document.getElementById('labSearch').value||'').trim().toLowerCase();
+    let rows = aggFabricantes(filtered);
+    const total = rows.reduce((s,r)=>s+r.vlr,0);
+    const maxV = Math.max(1, ...rows.map(r=>r.vlr));
+    if(term) rows = rows.filter(r=> r.fab.toLowerCase().includes(term));
+    rows.sort((a,b)=>cmp(a,b,labSort.k)*labSort.dir);
+
+    document.getElementById('labCount').textContent = t('lab_count',{n:rows.length, total:formatarMoeda(total)});
+    markSorted('labTable', labSort);
+
+    const body = document.getElementById('labBody');
+    if(!rows.length){ body.innerHTML = emptyRow(7); return; }
+    body.innerHTML = rows.map(r=>`
+      <tr>
+        <td><b>${r.fab}</b></td>
+        <td class="num">${r.nskus}</td>
+        <td class="num">${formatarNum(r.qtd)}</td>
+        <td class="num"><b>${formatarMoeda(r.vlr)}</b></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="progress" style="flex:1"><span style="width:${(r.vlr/maxV*100).toFixed(1)}%"></span></div>
+            <span style="font-size:12px;color:var(--text-muted);min-width:48px;text-align:right">${fmtPct(r.vlr,total)}</span>
+          </div>
+        </td>
+        <td class="num">${r.nfiliais}</td>
+        <td><button class="pill-link" onclick="abrirModalFabricante('${r.fab}')"><i class="fa-solid fa-eye"></i> ${t('btn_detalhes')}</button></td>
+      </tr>`).join('');
+  }
+
+  /* =======================================================================
+     FILIAIS
+     ======================================================================= */
+  function atualizarFiliais(){
+    const grid = document.getElementById('lojasGrid');
+    const porFilial = {};
+    filtered.forEach(r=>{
+      if(!porFilial[r.filial]) porFilial[r.filial] = {vlr:0, qtd:0, skus:new Set(), mes:{}};
+      const o = porFilial[r.filial];
+      o.vlr+=r.vlr; o.qtd+=r.qtd; o.skus.add(r.cod);
+      o.mes[r.mes] = (o.mes[r.mes]||0)+r.vlr;
+    });
+    const maxV = Math.max(1, ...FILIAIS.map(f=>porFilial[f]?porFilial[f].vlr:0));
+    const ranked = FILIAIS.map(f=>({f, v:porFilial[f]?porFilial[f].vlr:0})).sort((a,b)=>b.v-a.v);
+    const rankMap = {}; ranked.forEach((o,i)=>rankMap[o.f]=i+1);
+
+    if(!filtered.length){ grid.innerHTML = `<div class="card comp-placeholder" style="grid-column:1/-1"><i class="fa-solid fa-store-slash"></i>${t('empty_lojas')}</div>`; return; }
+
+    grid.innerHTML = FILIAIS.map(f=>{
+      const o = porFilial[f] || {vlr:0,qtd:0,skus:new Set(),mes:{}};
+      const [nome, cidade] = f.split(' - ');
+      let mesCrit='—', mv=0; Object.entries(o.mes).forEach(([m,v])=>{ if(v>mv){mv=v;mesCrit=m;} });
+      return `<div class="card loja-card">
+        <div class="loja-head">
+          <div><div class="loja-name">${nome}</div><div class="loja-city"><i class="fa-solid fa-location-dot"></i> ${cidade}</div></div>
+          <div class="loja-rank">#${rankMap[f]}</div>
+        </div>
+        <div class="loja-value">${formatarMoeda(o.vlr)} <small>${t('loja_em_perdas')}</small></div>
+        <div class="loja-bar progress"><span style="width:${(o.vlr/maxV*100).toFixed(1)}%"></span></div>
+        <div class="loja-stats">
+          <div>${t('loja_skus')}<b>${o.skus.size}</b></div>
+          <div>${t('loja_unidades')}<b>${formatarNum(o.qtd)}</b></div>
+          <div>${t('loja_mescrit')}<b>${mesCrit==='—'?'—':mesFull(mesCrit)}</b></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="abrirModalFilial('${f.replace(/'/g,"\\'")}')"><i class="fa-solid fa-chart-column"></i> ${t('btn_detalhes')}</button>
+      </div>`;
+    }).join('');
+  }
+
+  /* =======================================================================
+     PLANO DE AÇÃO — recomendações automáticas
+     ======================================================================= */
+  const PRIO_COR = { 'Alta':'--vermelho', 'Média':'--amarelo', 'Baixa':'--azul' };
+
+  function atualizarPlano(){
+    const data = filtered;
+    const grid = document.getElementById('acoesGrid');
+    const total = somaVlr(data);
+
+    if(!data.length){
+      document.getElementById('planoKpis').innerHTML = '';
+      document.getElementById('planoHint').textContent = '';
+      grid.innerHTML = `<div class="card comp-placeholder" style="grid-column:1/-1"><i class="fa-solid fa-clipboard-question"></i>${t('plano_empty')}</div>`;
+      return;
+    }
+
+    const prods = aggProdutos(data);
+    const porFilialSoma = agruparSoma(data, r=>r.filial);
+    const porFab = agruparSoma(data, r=>r.fab);
+    const porLinha = agruparSoma(data, r=>r.linha);
+    const acoes = [];
+    const prodAcaoCods = new Set(); // SKUs com ação específica → base da métrica "endereçável"
+
+    // 1) Produtos críticos — auditoria prioritária (top 5 por valor)
+    const criticos = prods.filter(p=>p.vlr>500).sort((a,b)=>b.vlr-a.vlr);
+    criticos.slice(0,5).forEach(p=>{
+      prodAcaoCods.add(p.cod);
+      const pf = {}; p.regs.forEach(r=>pf[r.filial]=(pf[r.filial]||0)+r.vlr);
+      const worst = Object.entries(pf).sort((a,b)=>b[1]-a[1])[0];
+      acoes.push({ prio:'Alta', icon:'fa-triangle-exclamation', accent:PRIO_COR['Alta'],
+        title:t('act_audit_t',{desc:p.desc}),
+        desc:t('act_audit_d',{filial:worst[0].split(' - ')[0], vlr:formatarMoeda(worst[1]), n:p.nfiliais}),
+        valor:p.vlr });
+    });
+
+    // 2) Vencimento recorrente (mesmo SKU vencendo em ≥4 meses), fora do top 5 — top 3 por valor
+    prods
+      .filter(p=>!prodAcaoCods.has(p.cod))
+      .map(p=>({p, mesesVenc:new Set(p.regs.filter(r=>r.nat==='VENCIDO').map(r=>r.mes)).size}))
+      .filter(o=>o.mesesVenc>=4)
+      .sort((a,b)=>b.p.vlr-a.p.vlr)
+      .slice(0,3)
+      .forEach(({p, mesesVenc})=>{
+        prodAcaoCods.add(p.cod);
+        acoes.push({ prio:'Alta', icon:'fa-rotate-right', accent:'--laranja',
+          title:t('act_buy_t',{desc:p.desc}),
+          desc:t('act_buy_d',{n:mesesVenc}),
+          valor:p.vlr });
+      });
+
+    // 3) Filial concentradora
+    const fc = Object.entries(porFilialSoma).sort((a,b)=>b[1]-a[1])[0];
+    if(fc){
+      acoes.push({ prio: pct(fc[1],total)>25?'Alta':'Média', icon:'fa-store', accent:'--roxo',
+        title:t('act_contain_t',{filial:fc[0].split(' - ')[0]}),
+        desc:t('act_contain_d',{pct:fmtPct(fc[1],total)}),
+        valor:fc[1] });
+    }
+
+    // 4) Fabricante concentrador
+    const fb = Object.entries(porFab).sort((a,b)=>b[1]-a[1])[0];
+    if(fb){
+      acoes.push({ prio:'Média', icon:'fa-industry', accent:'--azul',
+        title:t('act_nego_t',{fab:fb[0]}),
+        desc:t('act_nego_d',{pct:fmtPct(fb[1],total)}),
+        valor:fb[1] });
+    }
+
+    // 5) Linha com maior perda
+    const ln = Object.entries(porLinha).sort((a,b)=>b[1]-a[1])[0];
+    if(ln){
+      acoes.push({ prio:'Baixa', icon:'fa-layer-group', accent:'--verde',
+        title:t('act_giro_t',{linha:ln[0]}),
+        desc:t('act_giro_d',{pct:fmtPct(ln[1],total)}),
+        valor:ln[1] });
+    }
+
+    // 6) Avarias
+    const avr = somaVlr(data.filter(r=>r.nat==='AVARIADO'));
+    if(avr>0){
+      acoes.push({ prio: pct(avr,total)>12?'Média':'Baixa', icon:'fa-box-open', accent:'--amarelo',
+        title:t('act_avaria_t'),
+        desc:t('act_avaria_d',{vlr:formatarMoeda(avr), pct:fmtPct(avr,total)}),
+        valor:avr });
+    }
+
+    const prioRank = { 'Alta':0, 'Média':1, 'Baixa':2 };
+    acoes.sort((a,b)=> prioRank[a.prio]-prioRank[b.prio] || b.valor-a.valor);
+
+    // KPIs do plano — endereçável = soma dos SKUs efetivamente sinalizados (sem dupla contagem)
+    const enderecavel = prods.filter(p=>prodAcaoCods.has(p.cod)).reduce((s,p)=>s+p.vlr, 0);
+    const altas = acoes.filter(a=>a.prio==='Alta').length;
+    document.getElementById('planoKpis').innerHTML = `
+      ${kpiCard(t('kpi_acoes'), {num:acoes.length, fmt:'int'}, t('sub_acoes'), 'fa-list-check', '--azul')}
+      ${kpiCard(t('kpi_prio_alta'), {num:altas, fmt:'int'}, t('sub_prio_imediata'), 'fa-fire', '--vermelho')}
+      ${kpiCard(t('kpi_enderecavel'), {num:enderecavel, fmt:'money'}, t('sub_enderecavel',{pct:fmtPct(enderecavel,total), n:prodAcaoCods.size}), 'fa-hand-holding-dollar', '--verde')}
+    `;
+    animateKpis(document.getElementById('planoKpis'));
+    document.getElementById('planoHint').textContent = t('plano_hint',{n:acoes.length});
+
+    grid.innerHTML = acoes.map(a=>`
+      <div class="card acao-card" style="--accent:var(${a.accent})">
+        <div class="acao-top">
+          <div class="acao-ico"><i class="fa-solid ${a.icon}"></i></div>
+          <div class="acao-title">${a.title}</div>
+          <span class="acao-prio" style="background:var(${PRIO_COR[a.prio]})">${prioLabel(a.prio)}</span>
+        </div>
+        <div class="acao-desc">${a.desc}</div>
+        <div class="acao-foot"><span>${t('act_foot')}</span><b>${formatarMoeda(a.valor)}</b></div>
+      </div>`).join('');
+  }
+
+  /* =======================================================================
+     COMPARATIVO BI
+     ======================================================================= */
+  function recorte(sel){
+    const [tipo, val] = sel.split('::');
+    if(tipo==='filial') return { tipo, val, label:val, short:val.split(' - ')[0], regs: DATABASE.filter(r=>r.filial===val) };
+    return { tipo, val, label:t('comp_periodo',{p:val}), short:val, regs: DATABASE.filter(r=>r.periodo===val) };
+  }
+
+  function atualizarComparativo(){
+    const a = recorte(document.getElementById('compA').value);
+    const b = recorte(document.getElementById('compB').value);
+    if(a.val===b.val && a.tipo===b.tipo){ showToast(t('comp_diff')); return; }
+
+    const totA = somaVlr(a.regs), totB = somaVlr(b.regs);
+    const skuA = new Set(a.regs.map(r=>r.cod)).size, skuB = new Set(b.regs.map(r=>r.cod)).size;
+    const qA = somaQtd(a.regs), qB = somaQtd(b.regs);
+    const critA = totA>=totB, critB = totB>totA;
+
+    const html = `
+      <div class="comp-sides">
+        <div class="card comp-side side-a">
+          <h3><i class="fa-solid fa-a" style="color:var(--azul)"></i> ${a.label} ${critA?`<span class="crit-badge">${t('comp_critico')}</span>`:''}</h3>
+          <div class="comp-kpis">
+            <div class="comp-kpi"><div class="v">${formatarMoeda(totA)}</div><div class="l">${t('comp_perda_total')}</div></div>
+            <div class="comp-kpi"><div class="v">${skuA}</div><div class="l">${t('comp_skus')}</div></div>
+            <div class="comp-kpi"><div class="v">${formatarNum(qA)}</div><div class="l">${t('comp_unidades')}</div></div>
+          </div>
+        </div>
+        <div class="card comp-side side-b">
+          <h3><i class="fa-solid fa-b" style="color:var(--roxo)"></i> ${b.label} ${critB?`<span class="crit-badge">${t('comp_critico')}</span>`:''}</h3>
+          <div class="comp-kpis">
+            <div class="comp-kpi"><div class="v">${formatarMoeda(totB)}</div><div class="l">${t('comp_perda_total')}</div></div>
+            <div class="comp-kpi"><div class="v">${skuB}</div><div class="l">${t('comp_skus')}</div></div>
+            <div class="comp-kpi"><div class="v">${formatarNum(qB)}</div><div class="l">${t('comp_unidades')}</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-grid" style="margin-top:16px">
+        <div class="card chart-card">
+          <div class="chart-head"><div class="chart-title"><i class="fa-solid fa-bullseye"></i> ${t('comp_radar')}</div></div>
+          <div class="chart-wrap"><canvas id="chartCompRadar"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-head"><div class="chart-title"><i class="fa-solid fa-chart-column"></i> ${t('comp_bar')}</div></div>
+          <div class="chart-wrap"><canvas id="chartCompBar"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card table-card" style="margin-top:16px">
+        <div class="table-toolbar"><div class="chart-title" style="font-size:13.5px"><i class="fa-solid fa-table-list"></i> ${t('comp_prodtable')}</div><span class="count" id="compTableCount"></span></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr>
+              <th>${t('comp_th_prod')}</th>
+              <th class="num">${a.short} (R$)</th>
+              <th class="num">${b.short} (R$)</th>
+              <th>${t('comp_th_sit')}</th>
+            </tr></thead>
+            <tbody id="compTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    document.getElementById('compResult').innerHTML = html;
+
+    // Radar por linha
+    const linhas = Object.keys(LINHA_CORES);
+    const linhaVlr = (regs)=>linhas.map(l=>somaVlr(regs.filter(r=>r.linha===l)));
+    mkChart('chartCompRadar', {
+      type:'radar',
+      data:{ labels: linhas, datasets:[
+        { label:a.label, data:linhaVlr(a.regs), borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,.18)', borderWidth:2, pointBackgroundColor:'#3b82f6' },
+        { label:b.label, data:linhaVlr(b.regs), borderColor:'#8b5cf6', backgroundColor:'rgba(139,92,246,.18)', borderWidth:2, pointBackgroundColor:'#8b5cf6' }
+      ]},
+      options: baseOpts({ legend:true, radar:true })
+    });
+
+    // Barra agrupada por mês
+    const mesesU = ordenarMeses([...new Set([...a.regs, ...b.regs].map(r=>r.mes))]);
+    const mesVlr = (regs)=>mesesU.map(m=>somaVlr(regs.filter(r=>r.mes===m)));
+    mkChart('chartCompBar', {
+      type:'bar',
+      data:{ labels: mesesU.map(m=>mesFull(m)), datasets:[
+        { label:a.short, data:mesVlr(a.regs), backgroundColor:'#3b82f6', borderRadius:5, maxBarThickness:30 },
+        { label:b.short, data:mesVlr(b.regs), backgroundColor:'#8b5cf6', borderRadius:5, maxBarThickness:30 }
+      ]},
+      options: baseOpts({ money:true, legend:true })
+    });
+
+    // Tabela comuns vs exclusivos
+    const mapA = {}, mapB = {};
+    a.regs.forEach(r=>{ mapA[r.cod]=mapA[r.cod]||{desc:r.desc,vlr:0}; mapA[r.cod].vlr+=r.vlr; });
+    b.regs.forEach(r=>{ mapB[r.cod]=mapB[r.cod]||{desc:r.desc,vlr:0}; mapB[r.cod].vlr+=r.vlr; });
+    const allCods = [...new Set([...Object.keys(mapA), ...Object.keys(mapB)])];
+    const tableRows = allCods.map(c=>{
+      const va = mapA[c]?mapA[c].vlr:0, vb = mapB[c]?mapB[c].vlr:0;
+      const desc = (mapA[c]||mapB[c]).desc;
+      let sitKey, cor;
+      if(va>0 && vb>0){ sitKey='ambos'; cor='--verde'; }
+      else if(va>0){ sitKey='a'; cor='--azul'; }
+      else { sitKey='b'; cor='--roxo'; }
+      return {c, desc, va, vb, sitKey, cor};
+    }).sort((x,y)=>(y.va+y.vb)-(x.va+x.vb));
+
+    const ambos = tableRows.filter(r=>r.sitKey==='ambos').length;
+    document.getElementById('compTableCount').textContent = t('comp_count',{n:tableRows.length, ambos});
+    document.getElementById('compTableBody').innerHTML = tableRows.map(r=>`
+      <tr>
+        <td>${r.desc}</td>
+        <td class="num">${r.va?formatarMoeda(r.va):'—'}</td>
+        <td class="num">${r.vb?formatarMoeda(r.vb):'—'}</td>
+        <td><span class="badge" style="background:var(${r.cor})">${t('sit_'+r.sitKey)}</span></td>
+      </tr>`).join('');
+  }
+  function shortLabel(l){ return l.replace('Período ','').split(' - ')[0]; }
+
+  /* =======================================================================
+     MODAIS DE DETALHE
+     ======================================================================= */
+  function abrirModalProduto(cod){
+    const regs = filtered.filter(r=>r.cod===cod);
+    if(!regs.length) return;
+    const p = regs[0];
+    const total = somaVlr(regs), qtd = somaQtd(regs);
+    const filiaisN = new Set(regs.map(r=>r.filial)).size;
+    const media = filiaisN>0 ? total/filiaisN : 0;
+
+    document.getElementById('mdTitle').innerHTML = `${badgeLinha(p.linha)} ${p.desc}`;
+    document.getElementById('mdSub').textContent = t('md_prod_sub',{cod:p.cod, fab:p.fab});
+
+    document.getElementById('mdBody').innerHTML = `
+      <div class="modal-kpis">
+        <div class="mk"><div class="l">${t('md_perda_total')}</div><div class="v">${formatarMoeda(total)}</div></div>
+        <div class="mk"><div class="l">${t('md_unidades')}</div><div class="v">${formatarNum(qtd)}</div></div>
+        <div class="mk"><div class="l">${t('md_media_filial')}</div><div class="v">${formatarMoeda(media)}</div></div>
+      </div>
+      <div class="modal-charts">
+        <div><div class="modal-sub-title"><i class="fa-solid fa-store"></i> ${t('md_valor_filial')}</div><div class="modal-chart-wrap"><canvas id="mdChart1"></canvas></div></div>
+        <div><div class="modal-sub-title"><i class="fa-solid fa-chart-line"></i> ${t('md_evol')}</div><div class="modal-chart-wrap"><canvas id="mdChart2"></canvas></div></div>
+      </div>
+      <div class="modal-sub-title"><i class="fa-solid fa-list"></i> ${t('md_ocorrencias',{n:regs.length})}</div>
+      <div class="table-scroll" style="max-height:240px;overflow-y:auto">
+        <table><thead><tr><th>${t('md_th_filial')}</th><th>${t('md_th_periodo')}</th><th>${t('md_th_natureza')}</th><th class="num">${t('md_th_qtd')}</th><th class="num">${t('md_th_valor')}</th></tr></thead>
+        <tbody>${regs.sort((a,b)=>b.vlr-a.vlr).map(r=>`<tr>
+          <td>${r.filial.split(' - ')[0]}</td><td>${r.periodo}</td><td>${badgeNat(r.nat)}</td>
+          <td class="num">${r.qtd}</td><td class="num">${formatarMoeda(r.vlr)}</td></tr>`).join('')}</tbody></table>
+      </div>`;
+
+    abrirModal('modalDetalhe');
+    // gráficos
+    const porFil = agruparSoma(regs, r=>r.filial);
+    const filLbl = Object.keys(porFil).sort((a,b)=>porFil[b]-porFil[a]);
+    mkChart('mdChart1', { type:'bar',
+      data:{ labels: filLbl.map(f=>f.split(' - ')[0]), datasets:[{ data: filLbl.map(f=>porFil[f]), backgroundColor:'#3b82f6', borderRadius:6, maxBarThickness:40 }] },
+      options: baseOpts({ money:true, legend:false }) });
+    const porMes = agruparSoma(regs, r=>r.mes); const mesO = ordenarMeses(Object.keys(porMes));
+    mkChart('mdChart2', { type:'line',
+      data:{ labels: mesO.map(m=>MES_FULL[m]||m), datasets:[{ data: mesO.map(m=>porMes[m]), borderColor:'#10b981', backgroundColor:grad('#10b981'), fill:true, tension:.35, pointRadius:4, borderWidth:2.5 }] },
+      options: baseOpts({ money:true, legend:false }) });
+  }
+
+  function abrirModalFabricante(fab){
+    const regs = filtered.filter(r=>r.fab===fab);
+    if(!regs.length) return;
+    const total = somaVlr(regs), qtd = somaQtd(regs);
+    const skus = new Set(regs.map(r=>r.cod)).size;
+    const totalGeral = somaVlr(filtered);
+
+    document.getElementById('mdTitle').innerHTML = `<i class="fa-solid fa-industry" style="color:var(--azul)"></i> ${fab}`;
+    document.getElementById('mdSub').textContent = t('md_fab_sub',{skus, pct:fmtPct(total,totalGeral)});
+
+    // produtos críticos
+    const porProd = {};
+    regs.forEach(r=>{ porProd[r.cod]=porProd[r.cod]||{desc:r.desc,linha:r.linha,vlr:0,qtd:0}; porProd[r.cod].vlr+=r.vlr; porProd[r.cod].qtd+=r.qtd; });
+    const prodArr = Object.entries(porProd).map(([cod,o])=>({cod,...o})).sort((a,b)=>b.vlr-a.vlr);
+
+    document.getElementById('mdBody').innerHTML = `
+      <div class="modal-kpis">
+        <div class="mk"><div class="l">${t('md_perda_total')}</div><div class="v">${formatarMoeda(total)}</div></div>
+        <div class="mk"><div class="l">${t('md_skus')}</div><div class="v">${skus}</div></div>
+        <div class="mk"><div class="l">${t('md_unidades')}</div><div class="v">${formatarNum(qtd)}</div></div>
+      </div>
+      <div class="modal-charts">
+        <div><div class="modal-sub-title"><i class="fa-solid fa-chart-pie"></i> ${t('md_por_linha')}</div><div class="modal-chart-wrap"><canvas id="mdChart1"></canvas></div></div>
+        <div><div class="modal-sub-title"><i class="fa-solid fa-store"></i> ${t('md_por_filial')}</div><div class="modal-chart-wrap"><canvas id="mdChart2"></canvas></div></div>
+      </div>
+      <div class="modal-sub-title"><i class="fa-solid fa-triangle-exclamation"></i> ${t('md_prod_criticos')}</div>
+      <div class="table-scroll" style="max-height:240px;overflow-y:auto">
+        <table><thead><tr><th>${t('md_th_cod')}</th><th>${t('md_th_prod')}</th><th>${t('md_th_linha')}</th><th class="num">${t('md_th_qtd')}</th><th class="num">${t('md_th_valor')}</th></tr></thead>
+        <tbody>${prodArr.map(p=>`<tr><td><b>${p.cod}</b></td><td>${p.desc}</td><td>${badgeLinha(p.linha)}</td><td class="num">${p.qtd}</td><td class="num">${formatarMoeda(p.vlr)}</td></tr>`).join('')}</tbody></table>
+      </div>`;
+
+    abrirModal('modalDetalhe');
+    const porLinha = agruparSoma(regs, r=>r.linha); const lLbl=Object.keys(porLinha);
+    mkChart('mdChart1', { type:'doughnut',
+      data:{ labels:lLbl, datasets:[{ data:lLbl.map(l=>porLinha[l]), backgroundColor:lLbl.map(l=>LINHA_CORES[l]), borderColor:'transparent', borderWidth:2, hoverOffset:8 }] },
+      options: baseOpts({ percent:true, legend:true, cutout:'58%' }) });
+    const porFil = agruparSoma(regs, r=>r.filial); const fLbl=Object.keys(porFil).sort((a,b)=>porFil[b]-porFil[a]);
+    mkChart('mdChart2', { type:'bar',
+      data:{ labels:fLbl.map(f=>f.split(' - ')[0]), datasets:[{ data:fLbl.map(f=>porFil[f]), backgroundColor:'#8b5cf6', borderRadius:6, maxBarThickness:40 }] },
+      options: baseOpts({ money:true, legend:false }) });
+  }
+
+  function abrirModalFilial(filial){
+    const regs = filtered.filter(r=>r.filial===filial);
+    const [nome, cidade] = filial.split(' - ');
+    const total = somaVlr(regs), qtd = somaQtd(regs);
+    const skus = new Set(regs.map(r=>r.cod)).size;
+
+    document.getElementById('mdTitle').innerHTML = `<i class="fa-solid fa-store" style="color:var(--azul)"></i> ${nome}`;
+    document.getElementById('mdSub').innerHTML = `<i class="fa-solid fa-location-dot"></i> ${cidade}`;
+
+    if(!regs.length){
+      document.getElementById('mdBody').innerHTML = `<div class="comp-placeholder"><i class="fa-solid fa-store-slash"></i>${t('md_filial_empty')}</div>`;
+      abrirModal('modalDetalhe'); return;
+    }
+
+    const porProd = {};
+    regs.forEach(r=>{ porProd[r.cod]=porProd[r.cod]||{desc:r.desc,linha:r.linha,vlr:0,qtd:0}; porProd[r.cod].vlr+=r.vlr; porProd[r.cod].qtd+=r.qtd; });
+    const prodArr = Object.entries(porProd).map(([cod,o])=>({cod,...o})).sort((a,b)=>b.vlr-a.vlr).slice(0,10);
+
+    document.getElementById('mdBody').innerHTML = `
+      <div class="modal-kpis">
+        <div class="mk"><div class="l">${t('md_perda_total')}</div><div class="v">${formatarMoeda(total)}</div></div>
+        <div class="mk"><div class="l">${t('md_skus')}</div><div class="v">${skus}</div></div>
+        <div class="mk"><div class="l">${t('md_unidades')}</div><div class="v">${formatarNum(qtd)}</div></div>
+      </div>
+      <div class="modal-charts">
+        <div><div class="modal-sub-title"><i class="fa-solid fa-chart-line"></i> ${t('md_evol')}</div><div class="modal-chart-wrap"><canvas id="mdChart1"></canvas></div></div>
+        <div><div class="modal-sub-title"><i class="fa-solid fa-chart-pie"></i> ${t('md_por_linha')}</div><div class="modal-chart-wrap"><canvas id="mdChart2"></canvas></div></div>
+      </div>
+      <div class="modal-sub-title"><i class="fa-solid fa-ranking-star"></i> ${t('md_top10')}</div>
+      <div class="table-scroll" style="max-height:240px;overflow-y:auto">
+        <table><thead><tr><th>#</th><th>${t('md_th_prod')}</th><th>${t('md_th_linha')}</th><th class="num">${t('md_th_qtd')}</th><th class="num">${t('md_th_valor')}</th></tr></thead>
+        <tbody>${prodArr.map((p,i)=>`<tr><td><b>${i+1}</b></td><td>${p.desc}</td><td>${badgeLinha(p.linha)}</td><td class="num">${p.qtd}</td><td class="num">${formatarMoeda(p.vlr)}</td></tr>`).join('')}</tbody></table>
+      </div>`;
+
+    abrirModal('modalDetalhe');
+    const porMes = agruparSoma(regs, r=>r.mes); const mesO=ordenarMeses(Object.keys(porMes));
+    mkChart('mdChart1', { type:'line',
+      data:{ labels:mesO.map(m=>MES_FULL[m]||m), datasets:[{ data:mesO.map(m=>porMes[m]), borderColor:'#3b82f6', backgroundColor:grad('#3b82f6'), fill:true, tension:.35, pointRadius:4, borderWidth:2.5 }] },
+      options: baseOpts({ money:true, legend:false }) });
+    const porLinha = agruparSoma(regs, r=>r.linha); const lLbl=Object.keys(porLinha);
+    mkChart('mdChart2', { type:'doughnut',
+      data:{ labels:lLbl, datasets:[{ data:lLbl.map(l=>porLinha[l]), backgroundColor:lLbl.map(l=>LINHA_CORES[l]), borderColor:'transparent', borderWidth:2, hoverOffset:8 }] },
+      options: baseOpts({ percent:true, legend:true, cutout:'58%' }) });
+  }
+
+  function abrirModal(id){ document.getElementById(id).classList.add('open'); document.body.style.overflow='hidden'; }
+  function fecharModal(id){ document.getElementById(id).classList.remove('open'); document.body.style.overflow=''; }
+  function abrirModalExportar(){ abrirModal('modalExport'); }
+
+  /* =======================================================================
+     EXPORTAR
+     ======================================================================= */
+  function exportarCSV(){
+    if(!filtered.length){ showToast(t('toast_nada')); return; }
+    const head = ['Codigo','Descricao','Fabricante','Linha','Natureza','Filial','Periodo','Quantidade','Valor'];
+    const esc = (v)=>{ const s=String(v).replace(/"/g,'""'); return /[",;\n]/.test(s) ? `"${s}"` : s; };
+    const linhas = filtered.map(r=>[r.cod,r.desc,r.fab,r.linha,r.nat,r.filial,r.periodo,r.qtd,r.vlr.toFixed(2).replace('.',',')].map(esc).join(';'));
+    const csv = '﻿' + [head.join(';'), ...linhas].join('\r\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `SAPP_perdas_FarmaVita.csv`;
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    fecharModal('modalExport');
+    showToast(t('toast_csv',{n:filtered.length}));
+  }
+
+  function copiarResumo(){
+    const total = somaVlr(filtered);
+    const skus = new Set(filtered.map(r=>r.cod)).size;
+    const porFilial = agruparSoma(filtered, r=>r.filial);
+    const filCrit = Object.entries(porFilial).sort((a,b)=>b[1]-a[1])[0];
+    const porMes = agruparSoma(filtered, r=>r.mes);
+    const mesCrit = Object.entries(porMes).sort((a,b)=>b[1]-a[1])[0];
+    const txt =
+`SAPP — Resumo de Perdas (Rede FarmaVita · DEMO)
+------------------------------------------------
+Registros analisados : ${filtered.length}
+Perda total          : ${formatarMoeda(total)}
+SKUs únicos          : ${skus}
+Unidades perdidas    : ${formatarNum(somaQtd(filtered))}
+Filial crítica       : ${filCrit?filCrit[0]+' ('+formatarMoeda(filCrit[1])+')':'—'}
+Mês crítico          : ${mesCrit?(MES_FULL[mesCrit[0]]||mesCrit[0])+' ('+formatarMoeda(mesCrit[1])+')':'—'}
+------------------------------------------------
+Gerado pelo SAPP — dados fictícios.`;
+    const done = ()=>{ fecharModal('modalExport'); showToast(t('toast_resumo')); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt, done));
+    } else fallbackCopy(txt, done);
+  }
+  function fallbackCopy(txt, cb){
+    const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); }catch(e){}
+    ta.remove(); cb&&cb();
+  }
+
+  /* =======================================================================
+     TEMA
+     ======================================================================= */
+  function toggleTema(){
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur==='dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('sapp-tema', next);
+    atualizarIconeTema();
+    applyChartTheme();
+    renderActive();
+    if(activeTab==='tab-comparativo' && document.getElementById('chartCompRadar')) atualizarComparativo();
+  }
+  function atualizarIconeTema(){
+    const dark = document.documentElement.getAttribute('data-theme')==='dark';
+    document.getElementById('themeBtn').innerHTML = dark ? '<i class="fa-solid fa-moon"></i>' : '<i class="fa-solid fa-sun"></i>';
+  }
+
+  /* =======================================================================
+     CHART.JS — tema e fábrica de gráficos
+     ======================================================================= */
+  function themeColors(){
+    const dark = document.documentElement.getAttribute('data-theme')==='dark';
+    return dark
+      ? { text:'#f1f5f9', muted:'#94a3b8', grid:'rgba(148,163,184,.14)' }
+      : { text:'#0f172a', muted:'#64748b', grid:'rgba(15,23,42,.08)' };
+  }
+  function applyChartTheme(){
+    const c = themeColors();
+    Chart.defaults.color = c.muted;
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.borderColor = c.grid;
+  }
+  function grad(hex){
+    return (ctx)=>{
+      const {chart} = ctx; const {ctx:c, chartArea} = chart;
+      if(!chartArea) return hex+'22';
+      const g = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+      g.addColorStop(0, hex+'55'); g.addColorStop(1, hex+'05');
+      return g;
+    };
+  }
+  function mkChart(id, cfg){
+    const el = document.getElementById(id);
+    if(!el) return;
+    if(charts[id]){ charts[id].destroy(); }
+    charts[id] = new Chart(el.getContext('2d'), cfg);
+  }
+  function baseOpts(o={}){
+    const c = themeColors();
+    const opts = {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ display: !!o.legend, position: o.horizontal?'top':'bottom', labels:{ color:c.text, usePointStyle:true, padding:14, font:{size:11.5} } },
+        tooltip:{
+          backgroundColor:'#0a1628', borderColor:'#334155', borderWidth:1, titleColor:'#fff', bodyColor:'#e2e8f0', padding:12, cornerRadius:8, displayColors:true,
+          callbacks:{ label:(it)=>{
+            const v = it.parsed.y!=null?it.parsed.y:(it.parsed.r!=null?it.parsed.r:it.parsed);
+            if(o.percent){
+              const tot = it.dataset.data.reduce((s,x)=>s+x,0);
+              return ` ${it.label}: ${formatarMoeda(v)} (${fmtPct(v,tot)})`;
+            }
+            const lbl = it.dataset.label ? it.dataset.label+': ' : '';
+            return o.money ? ` ${lbl}${formatarMoeda(v)}` : ` ${lbl}${formatarNum(v)}`;
+          }}
+        }
+      }
+    };
+    if(o.cutout) opts.cutout = o.cutout;
+    if(o.radar){
+      opts.scales = { r:{ angleLines:{color:c.grid}, grid:{color:c.grid}, pointLabels:{color:c.text, font:{size:11}}, ticks:{ display:false, backdropColor:'transparent' } } };
+    } else if(o.percent){
+      // doughnut / pie — sem eixos
+    } else {
+      opts.indexAxis = o.horizontal ? 'y' : 'x';
+      const moneyTick = (v)=>{
+        if(!o.money) return formatarNum(v);
+        if(v>=10000) return 'R$ '+(v/1000).toFixed(0)+'k';
+        if(v>=1000)  return 'R$ '+(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+'k';
+        return 'R$ '+formatarNum(Math.round(v));
+      };
+      opts.scales = {
+        x:{ grid:{ color:o.horizontal?c.grid:'transparent' }, ticks:{ color:c.muted, font:{size:11}, maxTicksLimit:o.horizontal?6:undefined, callback:function(val){ const v=this.getLabelForValue?this.getLabelForValue(val):val; return o.horizontal?moneyTick(val):v; } } },
+        y:{ grid:{ color:o.horizontal?'transparent':c.grid }, beginAtZero:!o.horizontal, ticks:{ color:c.muted, font:{size:11}, maxTicksLimit:o.horizontal?undefined:6, callback:function(val){ const v=this.getLabelForValue?this.getLabelForValue(val):val; return o.horizontal?v:moneyTick(val); } } }
+      };
+    }
+    return opts;
+  }
+
+  /* =======================================================================
+     UTIL DE TABELA
+     ======================================================================= */
+  function cmp(a,b,k){
+    let va=a[k], vb=b[k];
+    if(typeof va==='string') return va.localeCompare(vb,'pt-BR');
+    return (va||0)-(vb||0);
+  }
+  function markSorted(tableId, st){
+    document.querySelectorAll(`#${tableId} thead th`).forEach(th=>{
+      const k = th.dataset.k; const ico = th.querySelector('.sort-ico'); if(!ico) return;
+      th.classList.toggle('sorted', k===st.k);
+      ico.className = 'fa-solid sort-ico ' + (k===st.k ? (st.dir===1?'fa-sort-up':'fa-sort-down') : 'fa-sort');
+    });
+  }
+  function badgeLinha(l){ return `<span class="badge" style="background:${LINHA_CORES[l]||'#64748b'}">${l}</span>`; }
+  function badgeNat(n){ return `<span class="badge" style="background:${NAT_CORES[n]||'#64748b'}">${natLabel(n)}</span>`; }
+  function emptyRow(cols){ return `<tr><td class="empty-row" colspan="${cols}"><i class="fa-solid fa-inbox"></i> ${t('empty_table')}</td></tr>`; }
+
+  /* =======================================================================
+     SIDEBAR MOBILE
+     ======================================================================= */
+  function toggleSidebar(open){
+    document.getElementById('sidebar').classList.toggle('open', open);
+    document.getElementById('sidebarOverlay').classList.toggle('open', open);
+  }
+
+  // ESC fecha modais e intro
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ fecharModal('modalDetalhe'); fecharModal('modalExport'); fecharIntro(); fecharBemVindo(); } });
+  // clique no fundo da intro fecha
+  document.getElementById('intro').addEventListener('click', e=>{ if(e.target.id==='intro') fecharIntro(); });
+
+  /* =======================================================================
+     BOOT
+     ======================================================================= */
+  document.addEventListener('DOMContentLoaded', ()=>{ showLoading(t('loading_init')); inicializarSistema(); });
+  </script>
+</body>
+</html>
